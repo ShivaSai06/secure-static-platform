@@ -10,6 +10,10 @@ mock_provider "aws" {
     }
   }
 
+  mock_resource "aws_cloudfront_function" {
+    defaults = { arn = "arn:aws:cloudfront::111111111111:function/example" }
+  }
+
   mock_resource "aws_cloudfront_distribution" {
     defaults = {
       id          = "EXAMPLEDIST"
@@ -229,4 +233,38 @@ run "rejects_a_domain_that_is_not_a_hostname" {
   }
 
   expect_failures = [var.domain_names]
+}
+
+run "no_function_without_a_showcase_hostname" {
+  assert {
+    condition     = length(aws_cloudfront_function.showcase) == 0 && length(aws_cloudfront_distribution.site.default_cache_behavior[0].function_association) == 0
+    error_message = "The routing function must be opt-in."
+  }
+}
+
+run "a_showcase_hostname_gets_the_routing_function" {
+  variables {
+    domain_names    = ["static.example.com", "projects.example.com"]
+    showcase_domain = "projects.example.com"
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_function.showcase) == 1 &&
+      one(aws_cloudfront_distribution.site.default_cache_behavior[0].function_association).event_type == "viewer-request" &&
+      strcontains(aws_cloudfront_function.showcase[0].code, "projects.example.com")
+    )
+    error_message = "The function must run on viewer requests and know the showcase hostname."
+  }
+}
+
+run "rejects_a_showcase_hostname_that_is_not_an_alias" {
+  command = plan
+
+  variables {
+    domain_names    = ["static.example.com"]
+    showcase_domain = "projects.example.com"
+  }
+
+  expect_failures = [var.showcase_domain]
 }

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two AWS projects you can check yourself</title>
+  <meta name="description" content="A static site on private S3 and CloudFront, and a Java service delivered to ECS Fargate: live addresses, source code and deployment evidence.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js" defer></script>
+  <script src="/projects/status.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="#main">AWS projects</a>
+      <nav aria-label="Sections">
+        <ul>
+          <li><a href="#now">Right now</a></li>
+          <li><a href="#static">Static platform</a></li>
+          <li><a href="#containers">Container delivery</a></li>
+          <li><a href="#monitoring">Monitoring</a></li>
+          <li><a href="#honest">Limits and cost</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="now" class="intro wrap" aria-labelledby="title">
+      <h1 id="title">Two AWS projects you can check yourself</h1>
+      <p class="lead">Each one has a public address, public source code and a record of what was actually run. The table asks both for their current build when you open this page.</p>
+
+      <div class="board table">
+        <table>
+          <thead>
+            <tr><th scope="col">Project</th><th scope="col">Right now</th><th scope="col">Pipelines on main</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><a href="https://static.ju25.uk/">Secure static platform</a></th>
+              <td id="live-static" aria-live="polite"><span class="state">Open to check</span><span class="build">static.ju25.uk</span></td>
+              <td>
+                <ul class="badges">
+                  <li><a href="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml"><img src="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml/badge.svg?branch=main" alt="Deploy website workflow status"></a></li>
+                  <li><a href="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/terraform-apply.yml"><img src="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/terraform-apply.yml/badge.svg?branch=main" alt="Terraform apply workflow status"></a></li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://app.ju25.uk/api/info">Container delivery platform</a></th>
+              <td id="live-app" aria-live="polite"><span class="state">Open to check</span><span class="build">app.ju25.uk</span></td>
+              <td>
+                <ul class="badges">
+                  <li><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/deliver.yml"><img src="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/deliver.yml/badge.svg?branch=main" alt="Deliver workflow status"></a></li>
+                  <li><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/terraform-apply.yml"><img src="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/terraform-apply.yml/badge.svg?branch=main" alt="Terraform apply workflow status"></a></li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="static" class="wrap">
+      <h2>Secure static platform</h2>
+      <p>A website served by CloudFront from an S3 bucket that has no public access. Terraform builds it, and GitHub Actions publishes it with short-lived credentials.</p>
+      <figure>
+        <!-- [html-validate-disable-next prefer-native-element -- a focusable, named scroll area] -->
+        <div class="diagram" role="region" tabindex="0" aria-label="Static platform diagram, scrolls sideways on small screens">
+          <img src="/assets/architecture.svg" width="720" height="500" alt="A visitor reaches CloudFront over HTTPS. CloudFront reads a private S3 bucket through Origin Access Control. Direct requests to S3 are denied. GitHub Actions uses OIDC roles to manage and publish.">
+        </div>
+      </figure>
+      <dl>
+        <dt>Built with</dt>
+        <dd>Terraform, CloudFormation, S3, CloudFront, ACM, IAM with OIDC, GitHub Actions</dd>
+        <dt>Security</dt>
+        <dd>Private origin readable by one distribution only, TLS 1.2 or later, a deny-by-default content policy, and separate plan, apply and deploy roles</dd>
+        <dt>Recorded evidence</dt>
+        <dd>Deployment, a rollback and roll forward, a drift check with no changes, and live security checks that passed</dd>
+      </dl>
+      <p><a href="https://static.ju25.uk/">Open the site</a>, <a href="https://github.com/ShivaSai06/secure-static-platform">read the source</a>, or <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/evidence/README.md">read the evidence</a>.</p>
+    </section>
+
+    <section id="containers" class="wrap">
+      <h2>Container delivery platform</h2>
+      <p>A small Java service. A merge tests it, builds and scans one image, releases that image by digest to ECS Fargate, and fails unless the new commit is the one answering.</p>
+      <figure>
+        <!-- [html-validate-disable-next prefer-native-element -- a focusable, named scroll area] -->
+        <div class="diagram" role="region" tabindex="0" aria-label="Container platform diagram, scrolls sideways on small screens">
+          <img src="/assets/containers.svg" width="720" height="400" alt="A merge to main is tested, built, smoke tested and scanned, pushed to Amazon ECR and released by digest to one ARM64 task on ECS Fargate. Visitors reach the task over HTTPS through a load balancer. Logs and metrics go to CloudWatch.">
+        </div>
+      </figure>
+      <dl>
+        <dt>Built with</dt>
+        <dd>Java 21, Spring Boot, Maven, Docker, ECR, ECS Fargate, Application Load Balancer, CloudWatch, Terraform, GitHub Actions</dd>
+        <dt>Security</dt>
+        <dd>Non-root container with a read-only filesystem, a vulnerability gate before publishing, immutable tags, and a task reachable only through the load balancer</dd>
+        <dt>Recorded evidence</dt>
+        <dd>Two releases, a rollback and roll forward, stop and start, and an automatic rollback of a deliberately broken release</dd>
+      </dl>
+      <p><a href="https://app.ju25.uk/api/info">Ask the service what it is running</a>, <a href="https://github.com/ShivaSai06/container-delivery-platform">read the source</a>, or <a href="https://github.com/ShivaSai06/container-delivery-platform/blob/main/docs/evidence/README.md">read the evidence</a>.</p>
+    </section>
+
+    <section id="monitoring" class="wrap">
+      <h2>Monitoring</h2>
+      <p>CloudWatch collects the service and load balancer metrics. The dashboard needs an AWS sign-in, so these are readings copied from it, not a live feed.</p>
+      <p>Container platform, 4 December 2026, 06:00 to 07:27 UTC, a period that included releases, rollbacks and deliberate stops.</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th scope="col">Measure</th><th scope="col">Reading</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Memory used, average and peak</th><td>17.5% and 21.5% of 512 MiB</td></tr>
+            <tr><th scope="row">CPU used, average and peak</th><td>7.1% and 99.7% of a quarter vCPU. The service reports no breakdown of when the peak happened.</td></tr>
+            <tr><th scope="row">Requests through the load balancer</th><td>87</td></tr>
+            <tr><th scope="row">Response time, 95th percentile</th><td>0.195 seconds</td></tr>
+            <tr><th scope="row">Errors returned by the service</th><td>None recorded</td></tr>
+            <tr><th scope="row">Errors returned by the load balancer</th><td>24 server errors. The service was deliberately stopped twice in this period, and the load balancer answers 503 while it is stopped.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="honest" class="wrap">
+      <h2>Limits and cost</h2>
+      <ul>
+        <li>These are demonstrations. The service runs one task in one region and is not highly available.</li>
+        <li>No web application firewall, access logs or alarms.</li>
+        <li>The static site costs cents. The container platform costs about 34 US dollars a month at list price while running, mostly the load balancer.</li>
+        <li>The AWS account is a time-limited Free plan. These addresses may stop working after January 2027; the code and evidence stay on GitHub.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Built and operated as portfolio work.</p>
+  </footer>
+</body>
+</html>

@@ -55,3 +55,14 @@ variable "domain_names" {
     error_message = "domain_names must be plain lowercase hostnames, for example static.example.com."
   }
 }
+
+variable "showcase_domain" {
+  description = "One of domain_names that should open on the projects showcase page. Empty for none."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.showcase_domain == "" || contains(var.domain_names, var.showcase_domain)
+    error_message = "showcase_domain must be empty or one of domain_names."
+  }
+}

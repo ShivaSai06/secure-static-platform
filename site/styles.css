@@ -289,3 +289,12 @@ footer {
   .trace label { display: block; margin-right: 0; }
   tbody th { width: auto; }
 }
+
+/* Showcase: one board that shows what is running at this moment. */
+.board { margin-top: 2rem; }
+.board table { font-size: 1rem; }
+.board tbody th { width: auto; }
+.state { display: inline-block; padding: 0.15rem 0.6rem; border: 2px solid var(--tone, var(--line)); border-radius: 6px; background: var(--tint, transparent); color: var(--tone, var(--muted)); font-weight: 700; }
+.build { display: block; margin-top: 0.35rem; font-family: var(--code); font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0; padding: 0; list-style: none; }
+.badges img { display: block; height: 20px; width: auto; }

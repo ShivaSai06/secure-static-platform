@@ -66,6 +66,19 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   }
 }
 
+# Sends the showcase hostname to the projects page; every other request passes through.
+resource "aws_cloudfront_function" "showcase" {
+  count = var.showcase_domain == "" ? 0 : 1
+
+  name    = "${var.project_name}-showcase"
+  comment = "Home page of the showcase hostname"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code = templatefile("${path.module}/functions/showcase.js", {
+    showcase_domain = var.showcase_domain
+  })
+}
+
 resource "aws_cloudfront_distribution" "site" {
   #checkov:skip=CKV_AWS_68:WAF has a monthly charge; documented limitation
   #checkov:skip=CKV2_AWS_47:Depends on WAF, which is not used
@@ -97,6 +110,15 @@ resource "aws_cloudfront_distribution" "site" {
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+
+    dynamic "function_association" {
+      for_each = aws_cloudfront_function.showcase
+
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value.arn
+      }
+    }
   }
 
   # S3 answers 403 for a missing key because CloudFront cannot list the bucket,
