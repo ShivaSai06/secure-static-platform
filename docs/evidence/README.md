@@ -36,6 +36,29 @@ Checked live afterwards: `https://projects.ju25.uk/` answered 200 with the proje
 the projects page, and a browser showed both projects' running commits and all four workflow badges. The content
 policy now ends `connect-src 'self' https://app.ju25.uk; img-src 'self' https://github.com; ...`.
 
+## Redesign (evening of the same day)
+
+| What | Run | Result |
+|---|---|---|
+| Pull request #8 checks (after one link-check fix) | [47395959837](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47395959837) | success |
+| Publish `35588be` (approved `production`) and verify | [47396256565](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47396256565) | success: publish, AWS configuration checks, public behaviour checks |
+
+No Terraform, IAM, DNS or content policy change was needed. Checked live at 18:21 UTC: `static.ju25.uk/`,
+`projects.ju25.uk/`, both case studies and `static.ju25.uk/projects` answered 200 with the expected titles, an
+unknown path answered 404 with the new 404 page, and `version.json` showed `35588be`. In a browser, the projects
+page showed both projects as running, the home page displayed its own live response headers, there were no console
+errors, and neither page scrolled sideways at 390 px.
+
+| | Before | After |
+|---|---|---|
+| static.ju25.uk | ![Before](screenshots/before/static-desktop.png) | ![After](screenshots/static-desktop.png) |
+| projects.ju25.uk | ![Before](screenshots/before/projects-desktop.png) | ![After](screenshots/projects-desktop.png) |
+| projects.ju25.uk, 390 px | ![Before](screenshots/before/projects-mobile.png) | ![After](screenshots/projects-mobile.png) |
+| static.ju25.uk, 390 px | ![Before](screenshots/before/static-mobile.png) | ![After](screenshots/static-mobile.png) |
+
+The `before` folder also holds the container service before it had an interface (`app-desktop.png`,
+`app-mobile.png`); its new interface is recorded in that repository's evidence.
+
 The sections below record the first deployment.
 
 ## Live site checks
