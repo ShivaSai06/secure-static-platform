@@ -27,6 +27,7 @@ jobs:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       AWS_REGION: ap-south-2
       TF_VAR_domain_names: ${{ vars.DOMAIN_NAMES || '[]' }}
+      TF_VAR_showcase_domain: ${{ vars.SHOWCASE_DOMAIN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

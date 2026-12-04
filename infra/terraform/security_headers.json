@@ -1,5 +1,5 @@
 {
-  "content_security_policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests",
+  "content_security_policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://app.ju25.uk; img-src 'self' https://github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests",
   "strict_transport_security_max_age": 31536000,
   "referrer_policy": "strict-origin-when-cross-origin",
   "frame_options": "DENY",

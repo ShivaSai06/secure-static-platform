@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400" role="img" aria-label="Container delivery and request path" font-family="Verdana, DejaVu Sans, sans-serif" font-size="14" fill="#10263b">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#465c6f"/>
+    </marker>
+  </defs>
+  <rect width="720" height="400" fill="#ffffff"/>
+  <g fill="none" stroke="#465c6f" stroke-width="2" marker-end="url(#a)">
+    <path d="M200 60H260"/>
+    <path d="M460 60H520"/>
+    <path d="M620 90V160"/>
+    <path d="M620 230V300"/>
+    <path d="M200 335H260"/>
+    <path d="M360 305V195H520"/>
+  </g>
+  <g fill="#ffffff" stroke="#10263b" stroke-width="2">
+    <rect x="20" y="30" width="180" height="60" rx="6"/>
+    <rect x="260" y="30" width="200" height="60" rx="6"/>
+    <rect x="520" y="30" width="180" height="60" rx="6"/>
+    <rect x="520" y="160" width="180" height="70" rx="6"/>
+    <rect x="520" y="300" width="180" height="70" rx="6"/>
+    <rect x="20" y="305" width="180" height="60" rx="6"/>
+    <rect x="260" y="305" width="200" height="60" rx="6"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="110" y="65">Merge to main</text>
+    <text x="360" y="55">Test, build,</text>
+    <text x="360" y="75">smoke test, scan</text>
+    <text x="610" y="65">Amazon ECR</text>
+    <text x="610" y="190">ECS on Fargate</text>
+    <text x="610" y="212">one ARM64 task</text>
+    <text x="610" y="330">CloudWatch</text>
+    <text x="610" y="352">logs and metrics</text>
+    <text x="110" y="340">Visitor</text>
+    <text x="360" y="330">Load balancer</text>
+    <text x="360" y="350">HTTPS</text>
+  </g>
+  <g font-size="12" fill="#465c6f">
+    <text x="610" y="130" text-anchor="end">release by digest</text>
+    <text x="370" y="186">port 8080 only</text>
+  </g>
+</svg>

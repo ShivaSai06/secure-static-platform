@@ -117,6 +117,7 @@ class WorkflowTests(unittest.TestCase):
                 found += 1
                 with self.subTest(workflow=name, job=job_id):
                     self.assertEqual(job["env"].get("TF_VAR_domain_names"), "${{ vars.DOMAIN_NAMES || '[]' }}")
+                    self.assertEqual(job["env"].get("TF_VAR_showcase_domain"), "${{ vars.SHOWCASE_DOMAIN }}")
         self.assertEqual(found, 3)
 
     def test_one_terraform_version_everywhere(self):

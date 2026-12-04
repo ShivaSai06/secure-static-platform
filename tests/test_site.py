@@ -7,7 +7,9 @@ import unittest
 from html.parser import HTMLParser
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
-PAGES = sorted(SITE.glob("*.html"))
+PAGES = sorted(SITE.rglob("*.html"))
+# The only things a page may load from elsewhere: GitHub's own pipeline badges.
+BADGE = re.compile(r"https://github\.com/ShivaSai06/[\w-]+/actions/workflows/[\w-]+\.yml/badge\.svg\?branch=main")
 
 
 class Page(HTMLParser):
@@ -31,7 +33,7 @@ class Page(HTMLParser):
 class SiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pages = {p.name: Page(p) for p in PAGES}
+        cls.pages = {p.relative_to(SITE).as_posix(): Page(p) for p in PAGES}
 
     def test_the_website_contains_no_symbolic_links(self):
         self.assertFalse(SITE.is_symlink())
@@ -64,6 +66,22 @@ class SiteTests(unittest.TestCase):
         }
         self.assertLessEqual(required, set(self.pages["index.html"].ids))
 
+    def test_showcase_links_both_projects_and_their_sources(self):
+        links = {a.get("href") for a in self.pages["projects/index.html"].all("a")}
+        self.assertLessEqual({
+            "https://static.ju25.uk/",
+            "https://app.ju25.uk/api/info",
+            "https://github.com/ShivaSai06/secure-static-platform",
+            "https://github.com/ShivaSai06/container-delivery-platform",
+        }, links)
+
+    def test_showcase_may_fetch_only_what_the_policy_allows(self):
+        policy = (SITE.parent / "infra/terraform/security_headers.json").read_text()
+        self.assertIn("connect-src 'self' https://app.ju25.uk;", policy)
+        self.assertIn("img-src 'self' https://github.com;", policy)
+        for url in re.findall(r"https://[\w./-]+", (SITE / "projects/status.js").read_text()):
+            self.assertTrue(url.startswith("https://app.ju25.uk/"), url)
+
     def test_ids_are_unique(self):
         for name, page in self.pages.items():
             with self.subTest(page=name):
@@ -89,6 +107,8 @@ class SiteTests(unittest.TestCase):
                 loaded += [i.get("src") for i in page.all("img")]
                 loaded += [link.get("href") for link in page.all("link")]
                 for url in loaded:
+                    if name == "projects/index.html" and BADGE.fullmatch(url or ""):
+                        continue
                     self.assertFalse(re.match(r"(https?:)?//", url or ""), url)
 
     def test_internal_links_resolve(self):
@@ -106,7 +126,7 @@ class SiteTests(unittest.TestCase):
                         target = "index.html" if path == "/" else name
                     else:
                         # Root-relative, so the 404 page works at any depth.
-                        if name == "404.html":
+                        if name == "404.html" or "/" in name:
                             self.assertTrue(path.startswith("/"))
                         target = path.lstrip("/")
                         self.assertTrue((SITE / target).is_file(), f"missing {target}")
