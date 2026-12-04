@@ -42,3 +42,16 @@ variable "noncurrent_version_expiration_days" {
     error_message = "noncurrent_version_expiration_days must be a whole number of at least 1."
   }
 }
+
+variable "domain_names" {
+  description = "Custom hostnames for the site; the first is the main address. Leave empty to use the cloudfront.net name."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for name in var.domain_names : can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$", name))
+    ])
+    error_message = "domain_names must be plain lowercase hostnames, for example static.example.com."
+  }
+}

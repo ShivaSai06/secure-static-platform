@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 
 import verify_aws_config as vc  # noqa: E402
+from verify_aws_config import modern_tls  # noqa: E402
 
 DIST = "EDFDVBD6EXAMPLE"
 
@@ -95,6 +96,15 @@ class VerifyAwsConfigTests(unittest.TestCase):
     def test_missing_headers_policy_fails(self):
         found = self.break_it(lambda d: d["distribution"]["DefaultCacheBehavior"].pop("ResponseHeadersPolicyId"))
         self.assertEqual(found, ["headers-policy-attached"])
+
+
+class CustomDomainTests(unittest.TestCase):
+    def test_a_custom_domain_must_require_tls_1_2(self):
+        self.assertTrue(modern_tls({"Aliases": {"Quantity": 0}}))
+        self.assertTrue(modern_tls({"Aliases": {"Quantity": 1},
+                                    "ViewerCertificate": {"MinimumProtocolVersion": "TLSv1.2_2021"}}))
+        self.assertFalse(modern_tls({"Aliases": {"Quantity": 1},
+                                     "ViewerCertificate": {"MinimumProtocolVersion": "TLSv1"}}))
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ jobs:
     env:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       AWS_REGION: ap-south-2
+      TF_VAR_domain_names: ${{ vars.DOMAIN_NAMES || '[]' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,4 +75,5 @@ jobs:
             echo "| SITE_URL | $(terraform output -raw site_url) |"
             echo "| SITE_BUCKET | $(terraform output -raw site_bucket_name) |"
             echo "| DISTRIBUTION_ID | $(terraform output -raw distribution_id) |"
+            echo "| (DNS CNAME target) | $(terraform output -raw distribution_domain_name) |"
           } >> "$GITHUB_STEP_SUMMARY"

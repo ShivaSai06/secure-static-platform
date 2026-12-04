@@ -70,8 +70,8 @@ resource "aws_cloudfront_distribution" "site" {
   #checkov:skip=CKV_AWS_68:WAF has a monthly charge; documented limitation
   #checkov:skip=CKV2_AWS_47:Depends on WAF, which is not used
   #checkov:skip=CKV_AWS_86:Access logging adds a bucket and cost; documented limitation
-  #checkov:skip=CKV_AWS_174:The default CloudFront certificate fixes the minimum TLS version; needs a custom domain
-  #checkov:skip=CKV2_AWS_42:No custom domain, so the default certificate is used
+  #checkov:skip=CKV_AWS_174:TLS 1.2 is required with a custom domain; the default certificate cannot enforce it
+  #checkov:skip=CKV2_AWS_42:The custom domain is optional; without one the default certificate is used
   #checkov:skip=CKV_AWS_310:Origin failover needs a second bucket; not justified for this site
   #checkov:skip=CKV_AWS_374:The site is meant to be reachable from every country
 
@@ -81,6 +81,7 @@ resource "aws_cloudfront_distribution" "site" {
   price_class         = var.price_class
   http_version        = "http2and3"
   is_ipv6_enabled     = true
+  aliases             = var.domain_names
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
@@ -121,6 +122,9 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = !local.has_domain
+    acm_certificate_arn            = local.has_domain ? aws_acm_certificate_validation.site[0].certificate_arn : null
+    ssl_support_method             = local.has_domain ? "sni-only" : null
+    minimum_protocol_version       = local.has_domain ? "TLSv1.2_2021" : "TLSv1"
   }
 }

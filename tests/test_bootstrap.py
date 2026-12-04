@@ -16,6 +16,7 @@ MAY_USE_ANY_RESOURCE = {
     "cloudfront:ListCachePolicies",
     "cloudfront:GetCachePolicy",
     "cloudfront:GetCachePolicyConfig",
+    "acm:RequestCertificate",
 }
 
 
@@ -74,7 +75,7 @@ class BootstrapTests(unittest.TestCase):
                 with self.subTest(role=role, action=action):
                     self.assertFalse(action.startswith(("iam:", "sts:", "organizations:")))
                     service, _, name = action.partition(":")
-                    self.assertTrue(service in {"s3", "cloudfront"}, action)
+                    self.assertTrue(service in {"s3", "cloudfront", "acm"}, action)
                     self.assertNotIn(name, {"*", "Put*", "Delete*", "Create*", "Update*"})
 
     def test_any_resource_is_used_only_where_unavoidable(self):
@@ -87,7 +88,7 @@ class BootstrapTests(unittest.TestCase):
     def test_plan_role_is_read_only(self):
         for action in actions(self.resources["PlanRole"]):
             with self.subTest(action=action):
-                self.assertRegex(action, r"^(s3|cloudfront):(Get|List)")
+                self.assertRegex(action, r"^(s3|cloudfront|acm):(Get|List|Describe)")
 
     def test_deploy_role_can_only_publish_and_invalidate(self):
         self.assertEqual(actions(self.resources["DeployRole"]), {
@@ -104,12 +105,22 @@ class BootstrapTests(unittest.TestCase):
             "cloudfront:DeleteDistribution",
             "cloudfront:CreateInvalidation",
             "cloudfront:CreateDistribution",
+            "acm:RequestCertificate",
+            "acm:DeleteCertificate",
         }
         for role in ROLES:
             for statement in statements(self.resources[role]):
                 if guarded & set(as_list(statement["Action"])):
                     with self.subTest(role=role, sid=statement["Sid"]):
                         self.assertRegex(str(statement.get("Condition")), r"aws:(Resource|Request)Tag/Project")
+
+    def test_functions_are_limited_to_this_project_name(self):
+        for role in ROLES:
+            for statement in statements(self.resources[role]):
+                if any("Function" in a for a in as_list(statement["Action"])):
+                    with self.subTest(role=role, sid=statement["Sid"]):
+                        for resource in as_list(statement["Resource"]):
+                            self.assertTrue(resource["Fn::Sub"].endswith(":function/${ProjectName}-*"))
 
     def test_state_bucket_is_private_versioned_encrypted_and_kept(self):
         bucket = self.resources["StateBucket"]

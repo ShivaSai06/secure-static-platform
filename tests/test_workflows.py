@@ -109,6 +109,16 @@ class WorkflowTests(unittest.TestCase):
                 with self.subTest(workflow=name, script=script):
                     self.assertTrue((ROOT / script).is_file())
 
+    def test_every_job_that_plans_or_applies_receives_the_domain_names(self):
+        found = 0
+        for name, job_id, job in self.jobs():
+            runs = " ".join(step.get("run", "") for step in job.get("steps", []))
+            if re.search(r"terraform (plan|apply|destroy)", runs):
+                found += 1
+                with self.subTest(workflow=name, job=job_id):
+                    self.assertEqual(job["env"].get("TF_VAR_domain_names"), "${{ vars.DOMAIN_NAMES || '[]' }}")
+        self.assertEqual(found, 3)
+
     def test_one_terraform_version_everywhere(self):
         floor = re.search(r'required_version = ">= ([\d.]+),', (ROOT / "infra/terraform/versions.tf").read_text())[1]
         versions = {

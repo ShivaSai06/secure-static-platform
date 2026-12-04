@@ -2,7 +2,12 @@
 
 output "site_url" {
   description = "Public HTTPS address of the site."
-  value       = "https://${aws_cloudfront_distribution.site.domain_name}"
+  value       = "https://${local.has_domain ? var.domain_names[0] : aws_cloudfront_distribution.site.domain_name}"
+}
+
+output "distribution_domain_name" {
+  description = "CloudFront hostname: the target for custom domain CNAME records."
+  value       = aws_cloudfront_distribution.site.domain_name
 }
 
 output "distribution_id" {

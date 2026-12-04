@@ -35,6 +35,13 @@ def gather(bucket, distribution_id):
     }
 
 
+def modern_tls(distribution):
+    """A custom domain must refuse old TLS. The default certificate cannot."""
+    if not distribution.get("Aliases", {}).get("Quantity"):
+        return True
+    return distribution.get("ViewerCertificate", {}).get("MinimumProtocolVersion", "").startswith("TLSv1.2")
+
+
 def evaluate(data, bucket, distribution_id):
     """Return a list of (check name, passed)."""
     block = data["public_access_block"]
@@ -65,6 +72,7 @@ def evaluate(data, bucket, distribution_id):
             and access_control.get("OriginAccessControlOriginType") == "s3"),
         ("https-redirect", behaviour.get("ViewerProtocolPolicy") == "redirect-to-https"),
         ("headers-policy-attached", bool(behaviour.get("ResponseHeadersPolicyId"))),
+        ("modern-tls-on-custom-domain", modern_tls(data["distribution"])),
     ]
 
 

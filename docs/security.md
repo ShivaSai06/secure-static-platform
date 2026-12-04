@@ -32,7 +32,7 @@ repo:OWNER@OWNER_ID/REPO@REPO_ID:environment:NAME
 | Role | Assumable by | Can |
 |---|---|---|
 | plan | pull requests of this repository; jobs on `main` without an environment | read state and platform configuration |
-| apply | jobs in the `infra` environment | manage the site bucket, distribution, OAC and headers policy; write state |
+| apply | jobs in the `infra` environment | manage the site bucket, distribution, OAC, headers policy, certificate and functions; write state |
 | deploy | jobs in the `production` environment | list, write and delete site objects; create invalidations |
 
 No role has any IAM permission. The pipeline cannot grant itself more access.
@@ -50,6 +50,9 @@ it, these pipelines stop authenticating.
 | Update or delete those two | restricted to their resource types | these cannot be tagged, so others in the account are reachable |
 | Update or delete a distribution, invalidate | requires the `Project` resource tag | none |
 | Cache policy lookup | read-only actions only | resource `*` |
+| `acm:RequestCertificate` | requires the `Project` request tag | AWS gives no resource-level control |
+| Certificate read, tag and delete | requires the `Project` resource tag, `us-east-1` | none |
+| CloudFront Functions | function name prefix | any function with that prefix |
 | Site bucket actions | bucket name prefix | any bucket with that prefix |
 
 The apply role can change the bucket policy and Block Public Access of the site bucket. That is inherent in
@@ -73,4 +76,4 @@ required reviewers on `infra` and `production`, both limited to the `main` branc
 
 ## Not included
 
-WAF, access logging, GuardDuty, a custom TLS policy and signed commits. See [limitations](limitations.md).
+WAF, access logging, GuardDuty and signed commits. See [limitations](limitations.md).
