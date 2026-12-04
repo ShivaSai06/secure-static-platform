@@ -1,0 +1,9 @@
+[
+  { "ParameterKey": "ProjectName", "ParameterValue": "secure-static-platform" },
+  { "ParameterKey": "GitHubOwner", "ParameterValue": "REPLACE_ME_OWNER_LOGIN" },
+  { "ParameterKey": "GitHubOwnerId", "ParameterValue": "REPLACE_ME_OWNER_NUMERIC_ID" },
+  { "ParameterKey": "GitHubRepo", "ParameterValue": "REPLACE_ME_REPOSITORY_NAME" },
+  { "ParameterKey": "GitHubRepoId", "ParameterValue": "REPLACE_ME_REPOSITORY_NUMERIC_ID" },
+  { "ParameterKey": "InfraEnvironmentName", "ParameterValue": "infra" },
+  { "ParameterKey": "ProductionEnvironmentName", "ParameterValue": "production" }
+]

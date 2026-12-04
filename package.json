@@ -1,0 +1,13 @@
+{
+  "name": "secure-static-platform-checks",
+  "private": true,
+  "description": "Development-only website checks. The site itself has no build step or runtime dependency.",
+  "scripts": {
+    "lint:html": "html-validate \"site/**/*.html\"",
+    "test:a11y": "pa11y-ci --config .pa11yci.json"
+  },
+  "devDependencies": {
+    "html-validate": "11.25.0",
+    "pa11y-ci": "5.0.0"
+  }
+}

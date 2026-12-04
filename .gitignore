@@ -1,0 +1,42 @@
+# Private planning and notes: never commit
+portfolio-implementation-plan.md
+*.local.md
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials
+
+# Terraform (.terraform.lock.hcl is committed on purpose)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+backend.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Test and scan output
+reports/
+node_modules/
+__pycache__/
+.venv/
+
+# Local tooling, OS and editors
+.claude/settings.local.json
+.DS_Store
+.idea/
+.vscode/
+*.log

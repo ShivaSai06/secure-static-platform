@@ -1,0 +1,380 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Bootstrap for the secure static platform: a private Terraform state bucket and
+  three GitHub Actions roles. It references the account's existing GitHub OIDC
+  provider and does not create or change it.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: secure-static-platform
+    AllowedPattern: "[a-z][a-z0-9-]{1,29}[a-z0-9]"
+    Description: Must equal the Terraform project_name variable.
+  GitHubOwner:
+    Type: String
+    AllowedPattern: "[A-Za-z0-9-]+"
+    Description: Repository owner login.
+  GitHubOwnerId:
+    Type: String
+    AllowedPattern: "[0-9]+"
+    Description: Numeric ID of the owner.
+  GitHubRepo:
+    Type: String
+    AllowedPattern: "[A-Za-z0-9._-]+"
+    Description: Repository name.
+  GitHubRepoId:
+    Type: String
+    AllowedPattern: "[0-9]+"
+    Description: Numeric ID of the repository.
+  MainBranch:
+    Type: String
+    Default: main
+    AllowedPattern: "[A-Za-z0-9._/-]+"
+  InfraEnvironmentName:
+    Type: String
+    Default: infra
+    AllowedPattern: "[A-Za-z0-9_-]+"
+    Description: GitHub environment that may assume the apply role.
+  ProductionEnvironmentName:
+    Type: String
+    Default: production
+    AllowedPattern: "[A-Za-z0-9_-]+"
+    Description: GitHub environment that may assume the deploy role.
+  StateVersionRetentionDays:
+    Type: Number
+    Default: 90
+    MinValue: 1
+
+Resources:
+  StateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: Access logging needs a second bucket; documented limitation
+    Properties:
+      # The suffix is taken from the stack ID, so the name is unique without
+      # containing the account ID.
+      BucketName: !Sub
+        - "${ProjectName}-tfstate-${Suffix}"
+        - Suffix: !Select [4, !Split ["-", !Select [2, !Split ["/", !Ref "AWS::StackId"]]]]
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-state-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: !Ref StateVersionRetentionDays
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: ManagedBy
+          Value: cloudformation
+
+  StateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StateBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt StateBucket.Arn
+              - !Sub "${StateBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # Read-only. Used by pull requests and by checks on the main branch.
+  PlanRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-gha-plan"
+      Description: Terraform plan and configuration verification
+      MaxSessionDuration: 3600
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:pull_request"
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:ref:refs/heads/${MainBranch}"
+      Policies:
+        - PolicyName: read-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListStateBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt StateBucket.Arn
+              - Sid: ReadState
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "${StateBucket.Arn}/${ProjectName}/terraform.tfstate"
+              - Sid: ReadSiteBucketConfiguration
+                Effect: Allow
+                Action:
+                  - s3:GetBucket*
+                  - s3:GetAccelerateConfiguration
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetLifecycleConfiguration
+                  - s3:GetReplicationConfiguration
+                  - s3:ListBucket
+                  - s3:ListTagsForResource
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-site-*"
+              - Sid: ReadProjectDistribution
+                Effect: Allow
+                Action:
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:ListTagsForResource
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: !Ref ProjectName
+              - Sid: ReadAccessControlsAndHeaderPolicies
+                Effect: Allow
+                Action:
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:GetOriginAccessControlConfig
+                  - cloudfront:GetResponseHeadersPolicy
+                  - cloudfront:GetResponseHeadersPolicyConfig
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:origin-access-control/*"
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:response-headers-policy/*"
+              - Sid: LookUpManagedCachePolicy
+                Effect: Allow
+                Action:
+                  - cloudfront:ListCachePolicies
+                  - cloudfront:GetCachePolicy
+                  - cloudfront:GetCachePolicyConfig
+                Resource: "*"
+
+  # Changes infrastructure. Only the approved infra environment can assume it.
+  ApplyRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_111
+            comment: Two CloudFront create calls have no resource-level control; see docs/security.md
+    Properties:
+      RoleName: !Sub "${ProjectName}-gha-apply"
+      Description: Terraform apply and destroy
+      MaxSessionDuration: 3600
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:${InfraEnvironmentName}"
+      Policies:
+        - PolicyName: manage-platform
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListStateBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt StateBucket.Arn
+              - Sid: ReadWriteState
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${StateBucket.Arn}/${ProjectName}/terraform.tfstate"
+              - Sid: HoldStateLock
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub "${StateBucket.Arn}/${ProjectName}/terraform.tfstate.tflock"
+              - Sid: ManageSiteBucket
+                Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:DeleteBucket
+                  - s3:GetBucket*
+                  - s3:GetAccelerateConfiguration
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetLifecycleConfiguration
+                  - s3:GetReplicationConfiguration
+                  - s3:ListBucket
+                  - s3:ListBucketVersions
+                  - s3:ListTagsForResource
+                  - s3:PutBucketPolicy
+                  - s3:DeleteBucketPolicy
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:PutBucketOwnershipControls
+                  - s3:PutBucketVersioning
+                  - s3:PutBucketTagging
+                  - s3:PutEncryptionConfiguration
+                  - s3:PutLifecycleConfiguration
+                  - s3:TagResource
+                  - s3:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-site-*"
+              - Sid: EmptySiteBucketBeforeDestroy
+                Effect: Allow
+                Action:
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-site-*/*"
+              - Sid: CreateTaggedDistribution
+                Effect: Allow
+                Action: cloudfront:CreateDistribution
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Project: !Ref ProjectName
+              - Sid: TagAtCreation
+                Effect: Allow
+                Action: cloudfront:TagResource
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Project: !Ref ProjectName
+              - Sid: ManageProjectDistribution
+                Effect: Allow
+                Action:
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:DeleteDistribution
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:TagResource
+                  - cloudfront:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: !Ref ProjectName
+              # AWS offers no resource-level control for these two create calls.
+              - Sid: CreateAccessControlsAndHeaderPolicies
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateOriginAccessControl
+                  - cloudfront:CreateResponseHeadersPolicy
+                Resource: "*"
+              # These resource types cannot be tagged, so they cannot be limited
+              # to this project's own objects.
+              - Sid: ManageAccessControlsAndHeaderPolicies
+                Effect: Allow
+                Action:
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:GetOriginAccessControlConfig
+                  - cloudfront:UpdateOriginAccessControl
+                  - cloudfront:DeleteOriginAccessControl
+                  - cloudfront:GetResponseHeadersPolicy
+                  - cloudfront:GetResponseHeadersPolicyConfig
+                  - cloudfront:UpdateResponseHeadersPolicy
+                  - cloudfront:DeleteResponseHeadersPolicy
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:origin-access-control/*"
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:response-headers-policy/*"
+              - Sid: LookUpManagedCachePolicy
+                Effect: Allow
+                Action:
+                  - cloudfront:ListCachePolicies
+                  - cloudfront:GetCachePolicy
+                  - cloudfront:GetCachePolicyConfig
+                Resource: "*"
+
+  # Publishes website files. Only the approved production environment can assume it.
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-gha-deploy"
+      Description: Website upload and CloudFront invalidation
+      MaxSessionDuration: 3600
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:${ProductionEnvironmentName}"
+      Policies:
+        - PolicyName: publish-website
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-site-*"
+              - Sid: WriteSiteObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-site-*/*"
+              - Sid: InvalidateProjectDistribution
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: !Ref ProjectName
+
+Outputs:
+  StateBucketName:
+    Description: Value for the TF_STATE_BUCKET secret.
+    Value: !Ref StateBucket
+  PlanRoleArn:
+    Description: Value for the AWS_PLAN_ROLE_ARN secret.
+    Value: !GetAtt PlanRole.Arn
+  ApplyRoleArn:
+    Description: Value for the AWS_APPLY_ROLE_ARN secret of the infra environment.
+    Value: !GetAtt ApplyRole.Arn
+  DeployRoleArn:
+    Description: Value for the AWS_DEPLOY_ROLE_ARN secret of the production environment.
+    Value: !GetAtt DeployRole.Arn

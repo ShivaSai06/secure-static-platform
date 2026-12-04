@@ -1,0 +1,291 @@
+:root {
+  --paper: #f5f8fa;
+  --surface: #ffffff;
+  --ink: #10263b;
+  --muted: #465c6f;
+  --line: #bfcedb;
+  --blue: #0a5688;
+  --ok: #146143;
+  --ok-tint: #e3f2eb;
+  --turn: #7a4f00;
+  --turn-tint: #fbf0d8;
+  --no: #9c2a23;
+  --no-tint: #fae5e3;
+  --body: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", system-ui, sans-serif;
+  --display: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Nimbus Sans Narrow", sans-serif;
+  --code: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-padding-top: 6.5rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--body);
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 60rem);
+  margin-inline: auto;
+}
+
+a { color: var(--blue); text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+h1, h2 {
+  font-family: var(--display);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 { font-size: clamp(2.4rem, 7vw, 4.25rem); margin: 0 0 1rem; }
+h2 { font-size: 2rem; margin: 0 0 1rem; }
+
+p, li, dd { max-width: 68ch; }
+
+code { font-family: var(--code); font-size: 0.92em; }
+
+.skip {
+  position: absolute;
+  left: -999rem;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 2;
+  background: var(--surface);
+  padding: 0.5rem 1rem;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.5rem;
+}
+
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a {
+  display: inline-block;
+  padding-block: 0.35rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+nav a:hover,
+nav a[aria-current="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--blue);
+}
+
+.intro { padding-block: 3.5rem 1rem; }
+
+.lead { font-size: 1.25rem; color: var(--muted); }
+
+main > section:not(.intro) {
+  padding-block: 2.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Request chooser: radios drive the visible outcome, with no script. */
+.trace {
+  margin: 2rem 0 0;
+  padding: 1.25rem;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.trace legend { font-weight: 700; padding-inline: 0.4rem; }
+
+.trace input {
+  position: absolute;
+  opacity: 0;
+}
+
+.trace label {
+  display: inline-block;
+  margin: 0 0.4rem 0.5rem 0;
+  padding: 0.5rem 0.9rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.trace input:checked + label {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.trace input:focus-visible + label {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.outcome { display: none; }
+
+.trace:has(#req-https:checked) [data-for="req-https"],
+.trace:has(#req-http:checked) [data-for="req-http"],
+.trace:has(#req-direct:checked) [data-for="req-direct"],
+.trace:has(#req-missing:checked) [data-for="req-missing"] {
+  display: block;
+}
+
+.hops {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hop {
+  position: relative;
+  padding: 1rem;
+  border: 2px solid;
+  border-radius: 6px;
+}
+
+.hop + .hop::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 2px);
+  width: 1.75rem;
+  border-top: 2px solid var(--muted);
+}
+
+.ok { --tone: var(--ok); --tint: var(--ok-tint); }
+.turn { --tone: var(--turn); --tint: var(--turn-tint); }
+.no { --tone: var(--no); --tint: var(--no-tint); }
+
+.hop { border-color: var(--tone, var(--line)); background: var(--tint, transparent); }
+.hop.idle { border-style: dashed; color: var(--muted); }
+.hop.idle::before { border-top-style: dashed; }
+
+.verdict {
+  margin: 0;
+  max-width: none;
+  color: var(--tone);
+}
+
+.verdict strong {
+  font-family: var(--code);
+  font-size: 1.6rem;
+  margin-right: 0.6rem;
+}
+
+figure { margin: 1.5rem 0 0; }
+
+.diagram {
+  overflow-x: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  min-width: 36rem;
+  max-width: 46rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+figcaption { margin-top: 0.75rem; color: var(--muted); font-size: 0.95rem; }
+
+.table { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+}
+
+thead th { background: var(--ink); color: #fff; border-color: var(--ink); }
+tbody th { width: 45%; font-weight: 700; }
+
+dt { font-weight: 700; margin-top: 1rem; }
+dd { margin: 0.25rem 0 0; }
+
+.steps li { margin-bottom: 0.75rem; padding-left: 0.4rem; }
+.steps li::marker { font-family: var(--display); font-weight: 700; color: var(--blue); }
+
+footer {
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.missing { padding-block: 5rem; }
+
+@media (max-width: 40rem) {
+  html { scroll-padding-top: 1rem; }
+  .bar { position: static; }
+  .hops { grid-template-columns: 1fr; gap: 1.25rem; }
+  .hop + .hop::before {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 2px);
+    left: 1.5rem;
+    width: 0;
+    height: 1.25rem;
+    border-top: 0;
+    border-left: 2px solid var(--muted);
+  }
+  .trace label { display: block; margin-right: 0; }
+  tbody th { width: auto; }
+}

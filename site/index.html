@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Static Platform on AWS</title>
+  <meta name="description" content="A static website served by CloudFront from a private S3 bucket, built with Terraform and deployed by GitHub Actions using OIDC.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/">Secure Static Platform</a>
+      <nav aria-label="Sections">
+        <ul>
+          <li><a href="#purpose">Purpose</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#infrastructure">Infrastructure</a></li>
+          <li><a href="#pipeline">Pipeline</a></li>
+          <li><a href="#verification">Verification</a></li>
+          <li><a href="#cost">Cost</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="intro wrap" aria-labelledby="title">
+      <h1 id="title">The bucket never faces the internet</h1>
+      <p class="lead">This site is designed to live in a private Amazon S3 bucket. The only reader is one CloudFront distribution, which signs each request to prove who it is.</p>
+
+      <fieldset class="trace">
+        <legend>Pick a request to see what the design should answer</legend>
+
+        <input type="radio" name="request" id="req-https" checked>
+        <label for="req-https">Visit over HTTPS</label>
+        <input type="radio" name="request" id="req-http">
+        <label for="req-http">Visit over HTTP</label>
+        <input type="radio" name="request" id="req-direct">
+        <label for="req-direct">Go straight to S3</label>
+        <input type="radio" name="request" id="req-missing">
+        <label for="req-missing">Ask for a missing page</label>
+
+        <div class="outcome" data-for="req-https">
+          <ol class="hops">
+            <li class="hop ok">Visitor asks over HTTPS</li>
+            <li class="hop ok">CloudFront signs the request</li>
+            <li class="hop ok">S3 returns the file</li>
+          </ol>
+          <p class="verdict ok"><strong>200</strong> The page arrives with security headers.</p>
+        </div>
+        <div class="outcome" data-for="req-http">
+          <ol class="hops">
+            <li class="hop ok">Visitor asks over HTTP</li>
+            <li class="hop turn">CloudFront redirects to HTTPS</li>
+            <li class="hop idle">S3 is not contacted</li>
+          </ol>
+          <p class="verdict turn"><strong>301</strong> The browser is sent to the HTTPS address.</p>
+        </div>
+        <div class="outcome" data-for="req-direct">
+          <ol class="hops">
+            <li class="hop ok">Visitor uses the S3 address</li>
+            <li class="hop idle">CloudFront is bypassed</li>
+            <li class="hop no">S3 refuses the request</li>
+          </ol>
+          <p class="verdict no"><strong>403</strong> Access denied. The bucket has no public access.</p>
+        </div>
+        <div class="outcome" data-for="req-missing">
+          <ol class="hops">
+            <li class="hop ok">Visitor asks for a page that does not exist</li>
+            <li class="hop turn">CloudFront swaps in the error page</li>
+            <li class="hop no">S3 answers 403 for the missing key</li>
+          </ol>
+          <p class="verdict no"><strong>404</strong> A custom not-found page is shown.</p>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="purpose" class="wrap">
+      <h2>Purpose</h2>
+      <p>Hosting a few files is easy. Hosting them without a public bucket, without stored cloud keys and without clicking through a console takes some design. This project is a small, complete example of doing that, built to be read, questioned and destroyed safely.</p>
+    </section>
+
+    <section id="architecture" class="wrap">
+      <h2>Architecture</h2>
+      <p>Visitors only ever talk to CloudFront. Terraform creates the platform resources, and GitHub Actions publishes the files.</p>
+      <figure>
+        <!-- [html-validate-disable-next prefer-native-element -- a focusable, named scroll area] -->
+        <div class="diagram" role="region" tabindex="0" aria-label="Architecture diagram, scrolls sideways on small screens">
+          <img src="/assets/architecture.svg" width="720" height="500" alt="A visitor connects over HTTPS to Amazon CloudFront. CloudFront uses Origin Access Control to read from a private S3 bucket. A direct request from the visitor to S3 is denied. GitHub Actions exchanges an OIDC token for IAM roles that manage CloudFront and upload files to S3.">
+        </div>
+        <figcaption>Request path and delivery path. The same diagram is available <a href="/assets/architecture.mmd">as Mermaid source</a>.</figcaption>
+      </figure>
+    </section>
+
+    <section id="security" class="wrap">
+      <h2>Security controls</h2>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th scope="col">Control</th><th scope="col">What it prevents</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">S3 Block Public Access, all four settings</th><td>A policy or ACL change accidentally publishing the bucket</td></tr>
+            <tr><th scope="row">Bucket ownership enforced</th><td>Object ACLs granting access outside the bucket policy</td></tr>
+            <tr><th scope="row">Origin Access Control with SigV4</th><td>CloudFront reading the origin without proving its identity</td></tr>
+            <tr><th scope="row">Bucket policy tied to one distribution</th><td>Another distribution, in any account, reading these files</td></tr>
+            <tr><th scope="row">TLS required by the bucket</th><td>Unencrypted requests to S3</td></tr>
+            <tr><th scope="row">HTTP redirects to HTTPS, with HSTS</th><td>Visitors staying on an unencrypted connection</td></tr>
+            <tr><th scope="row">Content Security Policy that denies by default</th><td>Injected or third-party scripts running on the page</td></tr>
+            <tr><th scope="row">GitHub OIDC with separate roles</th><td>Long-lived AWS keys leaking from the repository</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="infrastructure" class="wrap">
+      <h2>Infrastructure automation</h2>
+      <p>Two layers, so that the pipeline never needs permission to create its own permissions.</p>
+      <dl>
+        <dt>Bootstrap, once, with CloudFormation</dt>
+        <dd>A private, versioned, encrypted bucket for Terraform state, and three IAM roles: plan, apply and deploy. It reuses the account's existing GitHub OIDC provider.</dd>
+        <dt>Platform, repeatedly, with Terraform</dt>
+        <dd>The site bucket, Origin Access Control, security headers policy and CloudFront distribution. State is locked with an S3 lock file.</dd>
+      </dl>
+    </section>
+
+    <section id="pipeline" class="wrap">
+      <h2>CI/CD deployment flow</h2>
+      <ol class="steps">
+        <li><strong>Pull request.</strong> Formatting, validation, tests, security and secret scans run. A read-only role produces a Terraform plan.</li>
+        <li><strong>Merge to main.</strong> Infrastructure changes wait for approval of the <code>infra</code> environment before Terraform applies them.</li>
+        <li><strong>Publish.</strong> Website changes wait for approval of the <code>production</code> environment, then upload to S3 and clear the CloudFront cache.</li>
+        <li><strong>Check.</strong> The live site and the AWS configuration are tested. A failed check fails the run.</li>
+      </ol>
+      <p>Each run signs in with a short-lived token. No AWS access key is stored in GitHub.</p>
+    </section>
+
+    <section id="verification" class="wrap">
+      <h2>Verification and testing</h2>
+      <p>Results belong to a specific run, so this page lists what is checked rather than claiming what passed.</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th scope="col">What is checked</th><th scope="col">Checks</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Every pull request</th><td>Terraform format, validate and mocked security tests; static security scan; secret scan; HTML, accessibility and link checks</td></tr>
+            <tr><th scope="row">The live site</th><td>HTTPS returns 200; HTTP redirects; headers are present; direct S3 access returns 403; unknown paths return 404</td></tr>
+            <tr><th scope="row">The AWS configuration</th><td>Block Public Access is on; the bucket policy is not public; the distribution uses Origin Access Control</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="cost" class="wrap">
+      <h2>Cost decisions</h2>
+      <ul>
+        <li>No servers, containers, databases, load balancers or NAT gateways.</li>
+        <li>The default CloudFront domain and certificate, so there is no domain to rent.</li>
+        <li>S3-managed encryption keys instead of a paid customer key.</li>
+        <li>Old file versions expire after 30 days.</li>
+        <li>Teardown is a workflow that asks for a typed confirmation.</li>
+      </ul>
+      <p>Storage and requests are still billable. At demonstration traffic the expected cost is a few cents a month, which is an estimate and not a measured bill.</p>
+    </section>
+
+    <section id="limitations" class="wrap">
+      <h2>Known limitations</h2>
+      <ul>
+        <li>Without a custom domain, the default CloudFront certificate cannot require a modern minimum TLS version.</li>
+        <li>No web application firewall, access logs or uptime alarms.</li>
+        <li>The origin is in one region, with no failover bucket.</li>
+        <li>Missing files and refused files both appear as 404.</li>
+        <li>One maintainer approves their own deployments.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>A portfolio project. It shows engineering decisions and is not a complete enterprise platform.</p>
+  </footer>
+</body>
+</html>

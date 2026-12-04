@@ -1,0 +1,13 @@
+flowchart TB
+    visitor(["Visitor"])
+    cf["Amazon CloudFront<br/>HTTPS and security headers"]
+    s3[("Private S3 bucket<br/>ap-south-2")]
+    gha["GitHub Actions"]
+    roles["IAM roles<br/>plan, apply, deploy"]
+
+    visitor -->|"HTTPS"| cf
+    cf -->|"Origin Access Control, SigV4"| s3
+    visitor -.->|"direct request: 403"| s3
+    gha -->|"OIDC token"| roles
+    roles -->|"apply, invalidate"| cf
+    roles -->|"upload files"| s3
