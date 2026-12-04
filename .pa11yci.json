@@ -9,6 +9,8 @@
   "urls": [
     "http://127.0.0.1:8080/",
     "http://127.0.0.1:8080/projects/index.html",
+    "http://127.0.0.1:8080/projects/secure-edge.html",
+    "http://127.0.0.1:8080/projects/container-delivery.html",
     "http://127.0.0.1:8080/this-page-does-not-exist"
   ]
 }
