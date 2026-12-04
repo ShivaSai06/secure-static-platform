@@ -1,10 +1,24 @@
 # Secure Static Platform on AWS
 
+[![Validate](https://github.com/ShivaSai06/secure-static-platform/actions/workflows/validate.yml/badge.svg)](https://github.com/ShivaSai06/secure-static-platform/actions/workflows/validate.yml)
+[![Deploy website](https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml/badge.svg)](https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml)
+
 A static website served by Amazon CloudFront from a **private** S3 bucket, provisioned with Terraform and
 deployed by GitHub Actions using OpenID Connect (OIDC), with no stored AWS keys.
 
 **Live site:** <https://static.ju25.uk> · **Projects page:** <https://projects.ju25.uk> ·
 **Evidence:** [docs/evidence](docs/evidence/README.md) (deployed and verified on 4 December 2026)
+
+## What the two hostnames show
+
+| Address | Page | Contents |
+|---|---|---|
+| <https://static.ju25.uk> | Secure Edge Delivery Platform | a recorded request trace, the ten-step request lifecycle (purpose, configuration, boundary, failure mode), security controls with this page's own live response headers, the infrastructure with source links, the delivery timeline and verification results |
+| <https://projects.ju25.uk> | Portfolio | experience, capabilities and both projects, with live build status, and case studies: [secure edge](https://projects.ju25.uk/projects/secure-edge.html), [container delivery](https://projects.ju25.uk/projects/container-delivery.html) |
+
+Everything on them is labelled **live**, **recorded** (with its date) or an explanation. Professional experience
+is stated separately from what these projects prove. The design and its sources are in
+[portfolio design](docs/design-decisions/portfolio-design.md).
 
 > The AWS account behind the live site is a time-limited Free plan. The link may stop working after
 > January 2027; the code and evidence remain.
@@ -100,7 +114,9 @@ python3 scripts/serve.py      # preview at http://127.0.0.1:8000 with the produc
 
 ## Documentation
 
-- [Architecture and components](docs/architecture.md)
+- [Architecture and components](docs/architecture.md) and [decision records](docs/adr/README.md)
+- [Runbooks](docs/runbooks/README.md), each marked with when it was last exercised
+- [Portfolio design decisions](docs/design-decisions/portfolio-design.md): references studied, direction, honesty rules
 - [Security design and IAM](docs/security.md)
 - [Bootstrap](docs/bootstrap.md) and [deployment](docs/deployment.md)
 - [CI/CD pipeline](docs/ci-cd.md)
