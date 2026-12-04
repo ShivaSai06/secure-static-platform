@@ -1,0 +1,113 @@
+name: Validate
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.16.4"
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -recursive infra/terraform
+      - name: Validate and test (mocked provider, no AWS access)
+        working-directory: infra/terraform
+        run: |
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: TFLint
+        working-directory: infra/terraform
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init
+          tflint
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install scanners
+        run: |
+          pip install --quiet -r tests/requirements.txt
+          python -m venv "$RUNNER_TEMP/checkov"
+          "$RUNNER_TEMP/checkov/bin/pip" install --quiet -r tests/requirements-scan.txt
+      - name: CloudFormation lint
+        run: cfn-lint infra/bootstrap/bootstrap.yaml
+      - name: Checkov (Terraform, CloudFormation, workflows)
+        run: |
+          "$RUNNER_TEMP/checkov/bin/checkov" --quiet --compact \
+            --directory infra --directory .github \
+            --framework terraform cloudformation github_actions
+      - name: Install gitleaks and actionlint (checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -sSfLO https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          sha256sum --check <<'SUMS'
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz
+          8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint_1.7.12_linux_amd64.tar.gz
+          SUMS
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+          tar -xzf actionlint_1.7.12_linux_amd64.tar.gz actionlint
+      - name: Secret scan (full history)
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner .'
+      - name: Lint workflows
+        run: '"$RUNNER_TEMP/actionlint" -color'
+      - name: Shell scripts
+        run: shellcheck scripts/*.sh
+
+  site:
+    name: Website and repository tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Python tests
+        run: |
+          pip install --quiet -r tests/requirements.txt
+          python -m unittest discover -s tests -v
+      - run: npm ci
+      - name: HTML validation
+        run: npm run lint:html
+      - name: Accessibility
+        run: |
+          python scripts/serve.py 8080 &
+          for _ in $(seq 20); do curl -sf http://127.0.0.1:8080/ >/dev/null && break; sleep 0.5; done
+          npm run test:a11y
+      - name: External links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --exclude-loopback --root-dir ${{ github.workspace }}/site README.md docs site/index.html
+          fail: true

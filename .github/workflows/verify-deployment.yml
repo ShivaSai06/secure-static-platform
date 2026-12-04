@@ -1,0 +1,60 @@
+name: Verify deployment
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      expected_commit:
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  public:
+    name: Public behaviour (no AWS credentials)
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check configuration
+        run: bash scripts/require_env.sh SITE_URL SITE_BUCKET
+      - name: Smoke tests
+        run: |
+          python3 scripts/verify_deployment.py \
+            --site-url "$SITE_URL" --bucket "$SITE_BUCKET" --region ap-south-2 \
+            --expected-commit "$EXPECTED_COMMIT"
+
+  configuration:
+    name: AWS configuration (read-only role)
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check configuration
+        run: bash scripts/require_env.sh SITE_BUCKET DISTRIBUTION_ID
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: ap-south-2
+          mask-aws-account-id: true
+      - name: Inspect S3 and CloudFront
+        run: |
+          python3 scripts/verify_aws_config.py \
+            --bucket "$SITE_BUCKET" --distribution-id "$DISTRIBUTION_ID"

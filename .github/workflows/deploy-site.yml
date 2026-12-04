@@ -1,0 +1,82 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+  workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: the rollback commit input is verified to be on main before use
+    inputs:
+      ref:
+        description: Commit on main to publish (leave empty for the latest; use for rollback)
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-change
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  deploy:
+    name: Publish (waits for approval)
+    needs: validate
+    if: >-
+      github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true' &&
+      vars.SITE_BUCKET != ''
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+    env:
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+    steps:
+      # Scripts come from main; the website comes from the chosen commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check configuration
+        run: bash scripts/require_env.sh SITE_BUCKET DISTRIBUTION_ID
+      - name: Select the commit to publish
+        id: release
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          commit="$(git rev-parse --verify --end-of-options "${REQUESTED_REF:-$GITHUB_SHA}^{commit}")"
+          if ! git merge-base --is-ancestor "$commit" "$GITHUB_SHA"; then
+            echo "::error::Only commits that are already on main can be published."
+            exit 1
+          fi
+          git worktree add --detach "$RUNNER_TEMP/release" "$commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-2
+          mask-aws-account-id: true
+      - name: Upload and invalidate
+        env:
+          COMMIT_SHA: ${{ steps.release.outputs.commit }}
+        run: bash scripts/deploy_site.sh "$RUNNER_TEMP/release/site"
+
+  verify:
+    needs: deploy
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/verify-deployment.yml
+    with:
+      expected_commit: ${{ needs.deploy.outputs.commit }}
+    secrets: inherit
