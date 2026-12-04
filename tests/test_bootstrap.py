@@ -114,6 +114,18 @@ class BootstrapTests(unittest.TestCase):
                     with self.subTest(role=role, sid=statement["Sid"]):
                         self.assertRegex(str(statement.get("Condition")), r"aws:(Resource|Request)Tag/Project")
 
+    def test_apply_role_can_tag_the_functions_it_creates(self):
+        # Provider default tags apply to functions too, so creation fails without these.
+        granted = {
+            action
+            for statement in statements(self.resources["ApplyRole"])
+            if "function/${ProjectName}-*" in str(statement["Resource"])
+            for action in as_list(statement["Action"])
+        }
+        self.assertLessEqual(
+            {"cloudfront:TagResource", "cloudfront:UntagResource", "cloudfront:ListTagsForResource"}, granted
+        )
+
     def test_functions_are_limited_to_this_project_name(self):
         for role in ROLES:
             for statement in statements(self.resources[role]):
