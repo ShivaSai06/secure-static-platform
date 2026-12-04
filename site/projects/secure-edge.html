@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case study: Secure Edge Delivery Platform | Shiva Sai</title>
+  <meta name="description" content="Case study: a static platform on CloudFront and a private S3 bucket, with Terraform, a CloudFormation bootstrap, GitHub OIDC roles, verification and recorded rollback.">
+  <meta name="theme-color" content="#f3f1ec">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/projects/index.html"><span class="brand-mark" aria-hidden="true">SS</span><span>Shiva Sai <small>Case study · P1</small></span></a>
+      <nav aria-label="Site">
+        <ul>
+          <li><a href="/projects/index.html#projects">All projects</a></li>
+          <li><a href="/projects/container-delivery.html">Next: Container Delivery</a></li>
+          <li><a href="https://static.ju25.uk/">Interactive tour ↗</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="study-hero wrap" aria-labelledby="title">
+      <span class="label"><span class="index">P1</span> Case study · static.ju25.uk</span>
+      <h1 id="title">Secure Edge Delivery Platform</h1>
+      <p class="lead">A static website delivered by CloudFront from an S3 bucket that has no public access, built only with code, deployed without stored credentials, and verified from outside after every change.</p>
+      <dl class="facts">
+        <div><dt>Role</dt><dd>Sole engineer: design, infrastructure, pipeline, testing, operation</dd></div>
+        <div><dt>Built</dt><dd>Deployed and verified on 4 December 2026, in <code>ap-south-2</code> with global edge delivery</dd></div>
+        <div><dt>Stack</dt><dd>Terraform 1.16, CloudFormation, S3, CloudFront, ACM, IAM with OIDC, GitHub Actions, Cloudflare DNS, Python, Bash</dd></div>
+        <div><dt>Links</dt><dd><a href="https://static.ju25.uk/">Live platform tour</a> · <a href="https://github.com/ShivaSai06/secure-static-platform">Repository</a> · <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/evidence/README.md">Evidence</a></dd></div>
+      </dl>
+    </section>
+
+    <div class="study wrap">
+      <nav class="toc" aria-label="Case study contents">
+        <span class="label">Contents</span>
+        <ol>
+          <li><a href="#problem">Problem and goal</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#decisions">Design decisions</a></li>
+          <li><a href="#provisioning">Provisioning</a></li>
+          <li><a href="#delivery">Delivery pipeline</a></li>
+          <li><a href="#identity">IAM and security</a></li>
+          <li><a href="#testing">Testing</a></li>
+          <li><a href="#operations">Operating it</a></li>
+          <li><a href="#evidence">Evidence</a></li>
+          <li><a href="#tradeoffs">Trade-offs and limits</a></li>
+          <li><a href="#next">Future work</a></li>
+        </ol>
+      </nav>
+
+      <div>
+        <section class="chapter" id="problem" aria-labelledby="problem-h">
+          <span class="label"><span class="index">01</span> Problem and goal</span>
+          <h2 id="problem-h">Static hosting is where shortcuts hide</h2>
+          <p>The quickest ways to host a few files are a public S3 website endpoint (no HTTPS on a custom name, and a bucket open to the world), an access key pasted into CI secrets, or a console setup that nobody can reproduce or review.</p>
+          <div class="split">
+            <div class="callout"><h3>Engineering objective</h3><p>One path to the content, enforced in two independent places. No long-lived credentials anywhere. Every resource in code, every change reviewed as a plan, and every deployment proven from outside.</p></div>
+            <div class="callout"><h3>Out of scope, on purpose</h3><p>Dynamic content, a WAF and multi-region failover. These are listed as limitations rather than half-built.</p></div>
+          </div>
+        </section>
+
+        <section class="chapter" id="architecture" aria-labelledby="architecture-h">
+          <span class="label"><span class="index">02</span> Architecture</span>
+          <h2 id="architecture-h">Two flows: visitors read, the pipeline writes</h2>
+          <figure class="diagram diagram-frame">
+            <img src="/assets/architecture.svg" width="720" height="500" alt="Visitor to CloudFront over HTTPS; CloudFront to the private S3 bucket through Origin Access Control and SigV4; a direct request to S3 is denied; GitHub Actions exchanges an OIDC token for IAM roles that apply infrastructure, upload files and invalidate the cache.">
+            <figcaption>Request path (solid) and delivery path. The ten steps are explained one at a time in the <a href="https://static.ju25.uk/#architecture">interactive lifecycle</a>.</figcaption>
+          </figure>
+          <div class="split">
+            <div><h3>Request flow</h3><p>Cloudflare resolves the name to CloudFront (DNS only). CloudFront ends TLS with an ACM certificate, redirects HTTP, serves from cache or signs an origin request with SigV4 through OAC. The bucket policy admits only this distribution's ARN. Security headers are added at the edge.</p></div>
+            <div><h3>Delivery flow</h3><p>A job exchanges a GitHub OIDC token for one of three roles. Plans are read-only. Applies need the <code>infra</code> approval and publishes need <code>production</code>. The publish uploads in a safe order, invalidates, waits, and then the live site is tested.</p></div>
+          </div>
+        </section>
+
+        <section class="chapter" id="decisions" aria-labelledby="decisions-h">
+          <span class="label"><span class="index">03</span> Design decisions</span>
+          <h2 id="decisions-h">Decisions, with the alternative that lost</h2>
+          <p>Each is written up as an Architecture Decision Record with context, options and consequences.</p>
+          <dl class="decisions">
+            <div><dt><span class="mono">ADR 0001</span>Private S3 behind CloudFront</dt><dd><p>One path to content; HTTPS and headers in one place.</p><p class="trade">Lost: S3 website hosting, which needs a public bucket and offers no HTTPS on a custom name.</p></dd></div>
+            <div><dt><span class="mono">ADR 0002</span>Origin Access Control</dt><dd><p>SigV4 on every request; the current mechanism; works with SSE and all S3 operations.</p><p class="trade">Lost: Origin Access Identity, the legacy mechanism.</p></dd></div>
+            <div><dt><span class="mono">ADR 0003</span>GitHub OIDC, not access keys</dt><dd><p>Credentials that last about an hour, bound to repository ID and environment.</p><p class="trade">Cost: trust conditions must be exact, and a typo fails closed with a vague error.</p></dd></div>
+            <div><dt><span class="mono">ADR 0004</span>CloudFormation bootstrap, three roles</dt><dd><p>No state file is needed to create the state bucket, and the pipeline never holds <code>iam:*</code>.</p><p class="trade">Cost: two tools to know, and the bootstrap is applied by a human once.</p></dd></div>
+            <div><dt><span class="mono">ADR 0005</span>S3 lock files for state</dt><dd><p>Native since Terraform 1.10; no DynamoDB table to run or pay for.</p><p class="trade">Needs Terraform 1.10 or later everywhere.</p></dd></div>
+            <div><dt><span class="mono">ADR 0006</span>No framework or build step</dt><dd><p>Nothing to compile, patch or audit; the strict CSP stays simple.</p><p class="trade">More hand-written HTML as pages grow.</p></dd></div>
+            <div><dt><span class="mono">ADR 0007</span>One distribution, two hostnames</dt><dd><p>A CloudFront Function rewrites only <code>/</code> on the projects host and <code>/projects</code>; everything else passes through.</p><p class="trade">Both hostnames share one content policy, including the projects page's two exceptions.</p></dd></div>
+          </dl>
+          <p><a href="https://github.com/ShivaSai06/secure-static-platform/tree/main/docs/adr">Read the ADRs</a></p>
+        </section>
+
+        <section class="chapter" id="provisioning" aria-labelledby="provisioning-h">
+          <span class="label"><span class="index">04</span> Infrastructure provisioning</span>
+          <h2 id="provisioning-h">Two layers with a clear owner each</h2>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Layer</th><th scope="col">Tool and frequency</th><th scope="col">Creates</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Bootstrap</th><td>CloudFormation, once, by a person</td><td>State bucket (private, versioned, encrypted, TLS only) and the plan, apply and deploy roles. It reuses the account's existing OIDC provider.</td></tr>
+                <tr><th scope="row">Platform</th><td>Terraform, on every approved merge</td><td>Site bucket and its guard rails, bucket policy, OAC, headers policy, routing function, distribution, ACM certificate and validation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code># infra/terraform/backend.tf
+backend "s3" {
+  key          = "secure-static-platform/terraform.tfstate"
+  encrypt      = true
+  use_lockfile = true   # S3-native locking, no DynamoDB
+}</code></pre>
+        </section>
+
+        <section class="chapter" id="delivery" aria-labelledby="delivery-h">
+          <span class="label"><span class="index">05</span> Delivery pipeline</span>
+          <h2 id="delivery-h">Six workflows, two approvals</h2>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Workflow</th><th scope="col">Trigger</th><th scope="col">Role</th><th scope="col">What it guarantees</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>validate</code></th><td>Every pull request</td><td>none</td><td>Format, validate, mocked tests, TFLint, Checkov, cfn-lint, gitleaks, actionlint, ShellCheck, unit tests, HTML, accessibility and link checks</td></tr>
+                <tr><th scope="row"><code>terraform-plan</code></th><td>Pull request, manual</td><td>plan</td><td>Reviewers see exactly what will change</td></tr>
+                <tr><th scope="row"><code>terraform-apply</code></th><td>Merge touching <code>infra/</code></td><td>apply (<code>infra</code>)</td><td>Only approved changes reach AWS</td></tr>
+                <tr><th scope="row"><code>deploy-site</code></th><td>Merge touching <code>site/</code>, or rollback input</td><td>deploy (<code>production</code>)</td><td>Only commits on <code>main</code> are published</td></tr>
+                <tr><th scope="row"><code>verify-deployment</code></th><td>After each publish</td><td>plan</td><td>Public behaviour and AWS settings match the design</td></tr>
+                <tr><th scope="row"><code>terraform-destroy</code></th><td>Manual, typed confirmation</td><td>apply (<code>infra</code>)</td><td>Teardown is deliberate</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="identity" aria-labelledby="identity-h">
+          <span class="label"><span class="index">06</span> IAM and security</span>
+          <h2 id="identity-h">Least privilege by stage, defence in depth at the origin</h2>
+          <pre><code># Deploy role trust (CloudFormation), numeric IDs shown as placeholders
+token.actions.githubusercontent.com:aud: sts.amazonaws.com
+token.actions.githubusercontent.com:sub:
+  repo:ShivaSai06@&lt;owner-id&gt;/secure-static-platform@&lt;repo-id&gt;:environment:production</code></pre>
+          <ul>
+            <li><strong>Two independent locks on the origin.</strong> Block Public Access stops a mistaken policy, and the bucket policy admits only one distribution.</li>
+            <li><strong>Strict headers.</strong> <code>default-src 'none'</code> with explicit <code>self</code> sources, HSTS, nosniff, DENY framing, Permissions-Policy. The pages contain no inline script or style, and a test enforces it.</li>
+            <li><strong>Supply chain.</strong> Every action is pinned to a commit SHA, the default token is read-only, and the downloaded scanners are checksum-verified.</li>
+            <li><strong>Documented wildcards.</strong> The few unavoidable <code>*</code> resources (CloudFront list calls, for example) are listed and explained in <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/security.md">security</a>.</li>
+          </ul>
+        </section>
+
+        <section class="chapter" id="testing" aria-labelledby="testing-h">
+          <span class="label"><span class="index">07</span> Testing</span>
+          <h2 id="testing-h">Tests that need no AWS account, then checks that do</h2>
+          <div class="split">
+            <div><h3>Before merge</h3><ul><li>Mocked <code>terraform test</code> security suite</li><li>Python tests for scripts, workflows, IAM design, site semantics and links, and the CloudFront Function run in Node</li><li>Tests assert there is no account ID, ARN or e-mail address in the site</li><li>pa11y (WCAG 2 AA) and html-validate</li></ul></div>
+            <div><h3>After deploy</h3><ul><li><code>verify_deployment.py</code>: 200, 301, headers, direct S3 403, unknown 404, expected commit</li><li><code>verify_aws_config.py</code>: Block Public Access, policy not public, single distribution, OAC with SigV4, HTTPS redirect, headers policy, TLS minimum</li></ul></div>
+          </div>
+        </section>
+
+        <section class="chapter" id="operations" aria-labelledby="operations-h">
+          <span class="label"><span class="index">08</span> Operating it</span>
+          <h2 id="operations-h">Observability, failure modes and recovery</h2>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Failure</th><th scope="col">How it shows</th><th scope="col">Response</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Bad content published</th><td>Visible on the site; <code>version.json</code> names the commit</td><td>Run <code>deploy-site</code> with an earlier commit (drilled: rollback and roll-forward)</td></tr>
+                <tr><th scope="row">Origin access broken</th><td>Every uncached page returns the 404 page</td><td><a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/cloudfront-s3-access.md">CloudFront and S3 access runbook</a></td></tr>
+                <tr><th scope="row">Pipeline cannot assume a role</th><td>STS <code>AssumeRoleWithWebIdentity</code> error</td><td><a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/oidc-failures.md">OIDC runbook</a></td></tr>
+                <tr><th scope="row">Certificate or DNS problem</th><td>Browser TLS error, name not resolving</td><td><a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/certificate-and-dns.md">Certificate and DNS runbook</a></td></tr>
+                <tr><th scope="row">State lock left behind</th><td>Terraform cannot acquire the lock</td><td><a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/terraform-state.md">Terraform state runbook</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Observability is deliberately thin: the CloudFront console metrics and the post-deploy checks. Access logs and alarms are not enabled, which is a known limitation.</p>
+        </section>
+
+        <section class="chapter" id="evidence" aria-labelledby="evidence-h">
+          <span class="label"><span class="index">09</span> Evidence</span>
+          <h2 id="evidence-h">Recorded on 4 December 2026</h2>
+          <ol class="timeline">
+            <li><span class="when">06:05</span><span class="what">First apply</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47278600842">#47278600842</a><span class="detail">12 added, 0 changed, 0 destroyed</span></li>
+            <li><span class="when">06:16</span><span class="what">First publish and verification</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280027636">#47280027636</a><span class="detail">all checks passed</span></li>
+            <li class="warn"><span class="when">06:19</span><span class="what">Rollback, then roll forward at 06:21</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280411395">#47280411395</a><span class="detail">the live commit changed both times</span></li>
+            <li class="fail"><span class="when">07:37</span><span class="what">Apply failed on a missing tag permission</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47290690014">#47290690014</a><span class="detail">fixed narrowly in the bootstrap, applied at 07:42</span></li>
+            <li><span class="when">17:25</span><span class="what">Live checks re-run for this case study</span><span class="detail">five public checks passed, TLS 1.1 refused</span></li>
+          </ol>
+        </section>
+
+        <section class="chapter" id="tradeoffs" aria-labelledby="tradeoffs-h">
+          <span class="label"><span class="index">10</span> Trade-offs and limits</span>
+          <h2 id="tradeoffs-h">What I would say in a design review</h2>
+          <ul>
+            <li>DNS is outside Terraform. A Cloudflare provider would close the loop but needs another credential in CI.</li>
+            <li>Missing and refused objects both look like 404. That is safer, but harder to debug, so the runbook covers it.</li>
+            <li>A single region origin is fine for static content that is rebuilt from Git, but it is not a disaster recovery design.</li>
+            <li>Self-approval satisfies the mechanism but not the intent of review. A second approver would.</li>
+          </ul>
+        </section>
+
+        <section class="chapter" id="next" aria-labelledby="next-h">
+          <span class="label"><span class="index">11</span> Future work</span>
+          <h2 id="next-h">How it would grow</h2>
+          <ul>
+            <li>CloudFront standard logging to a log bucket, and a CloudWatch alarm on the 5xx error rate.</li>
+            <li>AWS WAF with managed rules once there is anything worth attacking.</li>
+            <li>Cloudflare records in Terraform, with a scoped API token in a protected environment.</li>
+            <li>A failover origin group with a replicated bucket in a second region.</li>
+          </ul>
+          <p>The steps are in <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/extending.md">docs/extending.md</a>.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <p><a href="/projects/index.html">Back to the portfolio</a> · <a href="/projects/container-delivery.html">Next case study: Container Delivery Control Plane</a></p>
+      <p>Source: <a href="https://github.com/ShivaSai06/secure-static-platform">secure-static-platform</a></p>
+    </div>
+  </footer>
+</body>
+</html>

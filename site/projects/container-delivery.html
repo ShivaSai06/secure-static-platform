@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case study: Container Delivery Control Plane | Shiva Sai</title>
+  <meta name="description" content="Case study: a Java 21 Spring Boot service released by image digest to ECS Fargate on ARM64, with Terraform, GitHub OIDC, Trivy gates, deployment verification, rollback and an operations interface.">
+  <meta name="theme-color" content="#f3f1ec">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/projects/index.html"><span class="brand-mark" aria-hidden="true">SS</span><span>Shiva Sai <small>Case study · P2</small></span></a>
+      <nav aria-label="Site">
+        <ul>
+          <li><a href="/projects/index.html#projects">All projects</a></li>
+          <li><a href="/projects/secure-edge.html">Previous: Secure Edge</a></li>
+          <li><a href="https://app.ju25.uk/">Control plane ↗</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="study-hero wrap" aria-labelledby="title">
+      <span class="label"><span class="index">P2</span> Case study · app.ju25.uk</span>
+      <h1 id="title">Container Delivery Control Plane</h1>
+      <p class="lead">A Java service delivered to ECS Fargate by a pipeline that releases exactly the image it scanned, proves which commit is live, and recovers on its own when a release is broken. It ships with its own read-only operations interface.</p>
+      <dl class="facts">
+        <div><dt>Role</dt><dd>Sole engineer: service, container, infrastructure, pipeline, interface, operation</dd></div>
+        <div><dt>Built</dt><dd>Deployed and drilled on 4 December 2026 in <code>ap-south-2</code></dd></div>
+        <div><dt>Stack</dt><dd>Java 21, Spring Boot 4, Maven, React and TypeScript, Docker, ECR, ECS Fargate (ARM64), ALB, ACM, CloudWatch, Terraform, CloudFormation, GitHub Actions, Trivy</dd></div>
+        <div><dt>Links</dt><dd><a href="https://app.ju25.uk/">Control plane</a> · <a href="https://app.ju25.uk/api/info">/api/info</a> · <a href="https://github.com/ShivaSai06/container-delivery-platform">Repository</a> · <a href="https://github.com/ShivaSai06/container-delivery-platform/blob/main/docs/evidence/README.md">Evidence</a></dd></div>
+      </dl>
+    </section>
+
+    <div class="study wrap">
+      <nav class="toc" aria-label="Case study contents">
+        <span class="label">Contents</span>
+        <ol>
+          <li><a href="#problem">Problem and goal</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#decisions">Design decisions</a></li>
+          <li><a href="#container">The container</a></li>
+          <li><a href="#pipeline">Delivery pipeline</a></li>
+          <li><a href="#security">IAM and security</a></li>
+          <li><a href="#reliability">Reliability</a></li>
+          <li><a href="#observability">Observability</a></li>
+          <li><a href="#interface">Operations interface</a></li>
+          <li><a href="#evidence">Evidence</a></li>
+          <li><a href="#tradeoffs">Trade-offs and limits</a></li>
+          <li><a href="#next">Future work</a></li>
+        </ol>
+      </nav>
+
+      <div>
+        <section class="chapter" id="problem" aria-labelledby="problem-h">
+          <span class="label"><span class="index">01</span> Problem and goal</span>
+          <h2 id="problem-h">"Deployed" is not the same as "working"</h2>
+          <p>A pipeline can go green while the old version still answers, while a tag points at a different image than the one scanned, or while a crashing release slowly takes the service down. At work I see the cost of that ambiguity across many services. This project removes it for one.</p>
+          <div class="split">
+            <div class="callout"><h3>Engineering objective</h3><p>Build once, scan once, and release that artefact by digest. Make the running commit observable from outside, and make the run fail if it is wrong. Recover from a bad release without a person racing the clock.</p></div>
+            <div class="callout"><h3>Constraints</h3><p>A personal AWS account on a Free plan, so the design had to keep costs low: no NAT gateway, no EKS control plane, one small task.</p></div>
+          </div>
+        </section>
+
+        <section class="chapter" id="architecture" aria-labelledby="architecture-h">
+          <span class="label"><span class="index">02</span> Architecture</span>
+          <h2 id="architecture-h">Merge to running task, in one picture</h2>
+          <figure class="diagram diagram-frame">
+            <img src="/assets/containers.svg" width="720" height="400" alt="A merge to main is tested, built, smoke tested and scanned, pushed to Amazon ECR and released by digest to one ARM64 task on ECS Fargate. Visitors reach the task over HTTPS through a load balancer. Logs and metrics go to CloudWatch.">
+            <figcaption>Delivery path (top) and request path. Network: two public subnets in two zones; the task's security group admits port 8080 only from the load balancer's security group.</figcaption>
+          </figure>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Component</th><th scope="col">Configuration</th><th scope="col">Source</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">VPC</th><td><code>10.40.0.0/16</code>, two public subnets, internet gateway, no NAT gateway</td><td><code>network.tf</code></td></tr>
+                <tr><th scope="row">Load balancer</th><td>HTTPS 443 with <code>ELBSecurityPolicy-TLS13-1-2-2021-06</code>, HTTP 80 redirects, target health on <code>/ready</code> every 15 s</td><td><code>alb.tf</code></td></tr>
+                <tr><th scope="row">ECS service</th><td>Fargate, ARM64, 256 CPU units and 512 MiB, circuit breaker with rollback, 100 to 200 percent during deployments</td><td><code>ecs.tf</code></td></tr>
+                <tr><th scope="row">ECR</th><td>Immutable tags, scan on push, lifecycle policy</td><td><code>ecr.tf</code></td></tr>
+                <tr><th scope="row">CloudWatch</th><td>Log group kept for 7 days; dashboard with CPU, memory, requests, 5xx, p95 latency, healthy targets</td><td><code>observability.tf</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="decisions" aria-labelledby="decisions-h">
+          <span class="label"><span class="index">03</span> Design decisions</span>
+          <h2 id="decisions-h">Decisions, with the alternative that lost</h2>
+          <dl class="decisions">
+            <div><dt><span class="mono">ADR 0001</span>Deploy by image digest</dt><dd><p>The task definition names <code>repository@sha256:…</code>, the bytes Trivy scanned. A tag cannot be moved under it.</p><p class="trade">Lost: deploying a tag such as <code>latest</code> or the version, which is readable but mutable.</p></dd></div>
+            <div><dt><span class="mono">ADR 0002</span>ECS Fargate</dt><dd><p>No nodes to patch, no control plane fee, native ALB and circuit-breaker integration.</p><p class="trade">Lost: EKS, which matches my OpenShift work but costs about USD 73 a month before running anything.</p></dd></div>
+            <div><dt><span class="mono">ADR 0003</span>ALB as the stable endpoint</dt><dd><p>Tasks get new IPs on every release. The ALB keeps one name, ends TLS and only routes to ready targets.</p><p class="trade">Cost: about USD 25 a month at list price with its two public addresses, even when the service is stopped.</p></dd></div>
+            <div><dt><span class="mono">ADR 0004</span>One task</dt><dd><p>Enough to prove the delivery mechanics; deployments still overlap old and new tasks.</p><p class="trade">No availability-zone redundancy. Raising the count is a variable change.</p></dd></div>
+            <div><dt><span class="mono">ADR 0005</span>Public subnets, no NAT gateway</dt><dd><p>The task needs outbound HTTPS to ECR and CloudWatch; a NAT gateway would cost more than everything else.</p><p class="trade">The task has a public IP, but its security group admits only the load balancer. VPC endpoints are the paid alternative.</p></dd></div>
+            <div><dt><span class="mono">ADR 0006</span>Serve the interface from the service</dt><dd><p>The React build is copied into the Spring Boot jar in a Node stage of the same Dockerfile. One image, one release, one rollback.</p><p class="trade">The image build is a little longer; the API stays unchanged.</p></dd></div>
+          </dl>
+          <p><a href="https://github.com/ShivaSai06/container-delivery-platform/tree/main/docs/adr">Read the ADRs</a></p>
+        </section>
+
+        <section class="chapter" id="container" aria-labelledby="container-h">
+          <span class="label"><span class="index">04</span> The container</span>
+          <h2 id="container-h">Small, unprivileged and read-only</h2>
+          <div class="split">
+            <ul>
+              <li>Three-stage build: Node for the interface, Maven for the jar, then a JRE image. Base images are pinned by digest.</li>
+              <li>Spring Boot layered jar, so dependency layers are reused between releases.</li>
+              <li>Runs as UID 10001 with <code>readonlyRootFilesystem</code>, all Linux capabilities dropped and only <code>/tmp</code> writable.</li>
+              <li>JVM capped at 60 percent of memory, serial GC, and the process exits on out-of-memory so ECS replaces it.</li>
+              <li>Container health check on <code>/health</code>; the load balancer uses <code>/ready</code>.</li>
+            </ul>
+            <pre><code># Task definition (excerpt, ecs.tf)
+user                   = "10001"
+readonlyRootFilesystem = true
+linuxParameters        = { capabilities = { drop = ["ALL"] } }
+healthCheck = {
+  command     = ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8080/health || exit 1"]
+  interval    = 15
+  startPeriod = 180
+}
+runtime_platform { cpu_architecture = "ARM64" }</code></pre>
+          </div>
+        </section>
+
+        <section class="chapter" id="pipeline" aria-labelledby="pipeline-h">
+          <span class="label"><span class="index">05</span> Delivery pipeline</span>
+          <h2 id="pipeline-h">Source → tests → build → scan → ECR → ECS → verify</h2>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Stage</th><th scope="col">What happens</th><th scope="col">What can fail, and the response</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Tests</th><td><code>mvn verify</code> (unit and integration), interface lint, type check, tests and build</td><td>A failing test stops everything before an image exists</td></tr>
+                <tr><th scope="row">Build</th><td>Native ARM64 build on <code>ubuntu-24.04-arm</code>, commit baked in</td><td>A build error stops the run</td></tr>
+                <tr><th scope="row">Smoke test</th><td>The image runs read-only, non-root, at 0.25 CPU; health, readiness and info are checked</td><td>An image that cannot start read-only never ships</td></tr>
+                <tr><th scope="row">Scan</th><td>Trivy: fixable HIGH or CRITICAL vulnerabilities and secrets fail the run</td><td>The first real run failed here; fixed by patching base packages</td></tr>
+                <tr><th scope="row">Approval</th><td><code>production</code> environment</td><td>Nothing reaches AWS without it</td></tr>
+                <tr><th scope="row">ECR</th><td>The saved, scanned image is pushed with the commit as an immutable tag</td><td>A tag collision is refused by ECR</td></tr>
+                <tr><th scope="row">ECS</th><td>A new task definition revision is pinned to the digest; a rolling update follows</td><td>The circuit breaker rolls back; the script fails if the wrong revision is primary</td></tr>
+                <tr><th scope="row">Verify</th><td><code>verify_app.py</code>: health, ready, version and commit, headers, 404, HTTP redirect</td><td>Retried, then the run fails and the logs are printed</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Separate workflows cover <code>rollback</code> (any earlier commit's image, approved), <code>stop</code> and <code>start</code> (desired count 0 or 1, with checks), and Terraform plan, apply and destroy.</p>
+        </section>
+
+        <section class="chapter" id="security" aria-labelledby="security-h">
+          <span class="label"><span class="index">06</span> IAM and security</span>
+          <h2 id="security-h">Boundaries at every layer</h2>
+          <ul>
+            <li><strong>Identity.</strong> GitHub OIDC with plan, apply and deploy roles from a CloudFormation bootstrap. The deploy role can push to one repository, register this family and update this service, plus <code>iam:PassRole</code> for the two task roles only.</li>
+            <li><strong>Network.</strong> Only 80 and 443 reach the load balancer, only the load balancer reaches 8080, and the task's outbound traffic is limited to 443.</li>
+            <li><strong>Application.</strong> Read-only endpoints (a <code>POST</code> gets 405), no stack traces, security headers on every response, CORS for <code>/api/info</code> and <code>/health</code> limited to the portfolio origin.</li>
+            <li><strong>Interface.</strong> It shows only what is safe to publish. Cluster and task identifiers are reduced to names and short IDs, and the account ID never appears. It has no stop, start, deploy or rollback buttons: those stay in approved workflows.</li>
+            <li><strong>Pipeline logs are public</strong>, so scripts print revision numbers, never ARNs, and the account ID is masked.</li>
+          </ul>
+        </section>
+
+        <section class="chapter" id="reliability" aria-labelledby="reliability-h">
+          <span class="label"><span class="index">07</span> Reliability</span>
+          <h2 id="reliability-h">Health, readiness, rollback and roll-forward</h2>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Mechanism</th><th scope="col">Question it answers</th><th scope="col">Who acts</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>/health</code> (liveness)</th><td>Should this process be restarted?</td><td>ECS container health check replaces the task after 3 failures</td></tr>
+                <tr><th scope="row"><code>/ready</code> (readiness)</th><td>Should it receive traffic?</td><td>The load balancer routes only to healthy targets (2 passes in, 3 failures out)</td></tr>
+                <tr><th scope="row">Deployment circuit breaker</th><td>Is the new revision failing to start?</td><td>ECS rolls back to the last working revision</td></tr>
+                <tr><th scope="row">Release verification</th><td>Is the expected commit the one answering?</td><td>The pipeline fails the run</td></tr>
+                <tr><th scope="row">Rollback workflow</th><td>Was a working release wrong for users?</td><td>An approved run re-releases an earlier digest</td></tr>
+                <tr><th scope="row">Graceful shutdown</th><td>Do in-flight requests finish?</td><td>Spring drains for up to 20 s; the target deregisters in 20 s</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="observability" aria-labelledby="observability-h">
+          <span class="label"><span class="index">08</span> Observability</span>
+          <h2 id="observability-h">RED for the service, USE for the task</h2>
+          <p>CloudWatch receives free ECS and load balancer metrics and structured ECS-format logs. The interface adds live, in-process readings (requests, status classes and latency since the task started, JVM heap, container memory) and labels them as such. CloudWatch figures that the public cannot query are shown as recorded snapshots with their time window.</p>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Recorded, 4 Dec 2026 06:00 to 08:00 UTC</th><th scope="col">Reading</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Memory, average and maximum</th><td>19.0% and 22.7%</td></tr>
+                <tr><th scope="row">CPU, average and maximum</th><td>4.6% and 99.7% (start-up of the JVM)</td></tr>
+                <tr><th scope="row">Requests through the load balancer</th><td>237</td></tr>
+                <tr><th scope="row">Response time, p95</th><td>0.065 s</td></tr>
+                <tr><th scope="row">5xx from the load balancer</th><td>24, all while the service was deliberately stopped</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="interface" aria-labelledby="interface-h">
+          <span class="label"><span class="index">09</span> Operations interface</span>
+          <h2 id="interface-h">From a JSON reply to a control plane</h2>
+          <p><code>https://app.ju25.uk/</code> used to answer with a JSON object. It now opens a React and TypeScript interface served by the same Spring Boot process: an overview of identity and health, release history, the pipeline stage by stage, the container configuration, live and recorded metrics, and the architecture. Every panel says whether it is <em>live</em>, <em>recorded</em>, <em>explanation</em> or <em>simulation</em>.</p>
+          <p>Existing consumers are unaffected. <code>/health</code>, <code>/ready</code> and <code>/api/info</code> are unchanged, and a request to <code>/</code> that does not ask for HTML still gets the original JSON.</p>
+          <p class="actions"><a class="btn" href="https://app.ju25.uk/">Open the control plane <span class="arrow" aria-hidden="true">↗</span></a></p>
+        </section>
+
+        <section class="chapter" id="evidence" aria-labelledby="evidence-h">
+          <span class="label"><span class="index">10</span> Evidence</span>
+          <h2 id="evidence-h">Recorded on 4 December 2026 (UTC)</h2>
+          <ol class="timeline">
+            <li class="fail"><span class="when">06:35</span><span class="what">First validation failed</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47282490657">#47282490657</a><span class="detail">image scan and ShellCheck findings; fixed before anything shipped</span></li>
+            <li><span class="when">06:42</span><span class="what">Terraform apply</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47283370951">#47283370951</a><span class="detail">28 added</span></li>
+            <li><span class="when">06:49</span><span class="what">Release 1.0.0</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47284392162">#47284392162</a><span class="detail"><code>c51f66a</code> · <code>sha256:255703a9…</code></span></li>
+            <li><span class="when">06:58</span><span class="what">Release 1.1.0</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47285487434">#47285487434</a><span class="detail"><code>82d482e</code> · <code>sha256:81530c31…</code></span></li>
+            <li class="warn"><span class="when">07:04</span><span class="what">Rollback to 1.0.0, roll forward at 07:08</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47286330112">#47286330112</a><span class="detail">both verified by commit</span></li>
+            <li><span class="when">07:20</span><span class="what">Stop and start with checks</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47288436545">#47288436545</a><span class="detail">0 tasks and <code>/ready</code> 503, then 1 task and 200</span></li>
+            <li class="warn"><span class="when">07:23</span><span class="what">Broken release drill</span><span class="detail">ECS rolled back on its own by 07:35; 66 of 66 readiness probes succeeded throughout</span></li>
+            <li><span class="when">08:01</span><span class="what">Drift fixed; apply shows no changes</span> <a class="run" href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47293988619">#47293988619</a><span class="detail">0 added, 0 changed, 0 destroyed</span></li>
+          </ol>
+        </section>
+
+        <section class="chapter" id="tradeoffs" aria-labelledby="tradeoffs-h">
+          <span class="label"><span class="index">11</span> Trade-offs and limits</span>
+          <h2 id="tradeoffs-h">What I would say in a design review</h2>
+          <ul>
+            <li>One task in one region is not highly available. The design shows the mechanics, not the redundancy.</li>
+            <li>The automatic rollback took about 11.5 minutes, because ECS waits through the 180-second grace period and the failure threshold. A faster signal would need tuning or a canary.</li>
+            <li>There are no alarms or paging; a human has to look.</li>
+            <li>The load balancer bills even when the service is stopped.</li>
+          </ul>
+        </section>
+
+        <section class="chapter" id="next" aria-labelledby="next-h">
+          <span class="label"><span class="index">12</span> Future work</span>
+          <h2 id="next-h">How it would grow</h2>
+          <ul>
+            <li>Two tasks across both zones, and target tracking on CPU.</li>
+            <li>CloudWatch alarms on 5xx and unhealthy hosts, wired to the circuit breaker's alarm-based rollback.</li>
+            <li>Blue/green with CodeDeploy, or weighted target groups for a canary.</li>
+            <li>VPC endpoints and private subnets once the budget allows.</li>
+            <li>An image signature (cosign) verified before release.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <p><a href="/projects/index.html">Back to the portfolio</a> · <a href="/projects/secure-edge.html">Previous case study: Secure Edge Delivery Platform</a></p>
+      <p>Source: <a href="https://github.com/ShivaSai06/container-delivery-platform">container-delivery-platform</a></p>
+    </div>
+  </footer>
+</body>
+</html>

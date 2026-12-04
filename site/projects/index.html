@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Two AWS projects you can check yourself</title>
-  <meta name="description" content="A static site on private S3 and CloudFront, and a Java service delivered to ECS Fargate: live addresses, source code and deployment evidence.">
+  <title>Shiva Sai | Platform, DevOps and Cloud Engineering</title>
+  <meta name="description" content="Platform and DevOps engineer: enterprise OpenShift and Kubernetes operations, and two AWS systems built end to end with Terraform, GitHub Actions, OIDC, CloudFront and ECS Fargate.">
+  <meta name="theme-color" content="#f3f1ec">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script src="/main.js" defer></script>
@@ -15,129 +16,350 @@
 
   <header class="bar">
     <div class="wrap bar-inner">
-      <a class="brand" href="#main">AWS projects</a>
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">SS</span><span>Shiva Sai <small>Platform engineering</small></span></a>
       <nav aria-label="Sections">
         <ul>
-          <li><a href="#now">Right now</a></li>
-          <li><a href="#static">Static platform</a></li>
-          <li><a href="#containers">Container delivery</a></li>
-          <li><a href="#monitoring">Monitoring</a></li>
-          <li><a href="#honest">Limits and cost</a></li>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#capabilities">Capabilities</a></li>
+          <li><a href="#experience">Experience</a></li>
+          <li><a href="#projects">Projects</a></li>
+          <li><a href="#operations">Operations</a></li>
+          <li><a href="#contact">Contact</a></li>
         </ul>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section id="now" class="intro wrap" aria-labelledby="title">
-      <h1 id="title">Two AWS projects you can check yourself</h1>
-      <p class="lead">Each one has a public address, public source code and a record of what was actually run. The table asks both for their current build when you open this page.</p>
+    <section id="overview" class="hero wrap" aria-labelledby="title">
+      <div class="hero-grid">
+        <div>
+          <ul class="roles" aria-label="Roles">
+            <li>Platform engineering</li>
+            <li>DevOps</li>
+            <li>AWS</li>
+            <li>Kubernetes and OpenShift</li>
+            <li>Reliability</li>
+          </ul>
+          <h1 id="title">I keep platforms <em>releasing safely</em>, many times a day.</h1>
+          <p class="lead">At work I operate an enterprise OpenShift platform: more than 150 microservices across four data centres and seven environments, with several production releases every day. On AWS I designed, built and run the two systems on this page, from Terraform and keyless pipelines to verified releases and drilled rollbacks.</p>
+          <div class="actions">
+            <a class="btn" href="#projects">Read the case studies <span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="btn ghost" href="https://app.ju25.uk/">Open the control plane <span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="btn ghost" href="https://static.ju25.uk/">Open the edge platform <span class="arrow" aria-hidden="true">↗</span></a>
+          </div>
+        </div>
 
-      <div class="board table">
-        <table>
-          <thead>
-            <tr><th scope="col">Project</th><th scope="col">Right now</th><th scope="col">Pipelines on main</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row"><a href="https://static.ju25.uk/">Secure static platform</a></th>
-              <td id="live-static" aria-live="polite"><span class="state">Open to check</span><span class="build">static.ju25.uk</span></td>
-              <td>
-                <ul class="badges">
-                  <li><a href="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml"><img src="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml/badge.svg?branch=main" alt="Deploy website workflow status"></a></li>
-                  <li><a href="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/terraform-apply.yml"><img src="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/terraform-apply.yml/badge.svg?branch=main" alt="Terraform apply workflow status"></a></li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="https://app.ju25.uk/api/info">Container delivery platform</a></th>
-              <td id="live-app" aria-live="polite"><span class="state">Open to check</span><span class="build">app.ju25.uk</span></td>
-              <td>
-                <ul class="badges">
-                  <li><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/deliver.yml"><img src="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/deliver.yml/badge.svg?branch=main" alt="Deliver workflow status"></a></li>
-                  <li><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/terraform-apply.yml"><img src="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/terraform-apply.yml/badge.svg?branch=main" alt="Terraform apply workflow status"></a></li>
-                </ul>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="console" data-map>
+          <div class="console-head"><span>System map: both AWS projects</span><span class="prov">Explanation</span></div>
+          <figure class="map console-body">
+            <svg viewBox="0 0 570 312" role="group" aria-label="System map. Select a component to read about it.">
+              <rect class="zone" x="6" y="14" width="414" height="80" rx="6"/>
+              <text class="zone-label" x="14" y="25">DELIVERY · GITHUB TO AWS</text>
+              <rect class="zone" x="6" y="128" width="278" height="180" rx="6"/>
+              <text class="zone-label" x="14" y="141">EDGE · STATIC.JU25.UK</text>
+              <rect class="zone" x="290" y="128" width="274" height="180" rx="6"/>
+              <text class="zone-label" x="298" y="141">CONTAINERS · APP.JU25.UK</text>
+
+              <path class="edge" data-for="github actions" d="M136 53H150"/>
+              <path class="edge" data-for="actions iam" d="M270 53H284"/>
+              <path class="edge" data-for="iam s3" d="M330 76V122H210V150"/>
+              <path class="edge" data-for="iam ecr" d="M404 53H427V238H360V250"/>
+              <path class="edge flow" data-for="visitor cloudfront" d="M470 76V110H76V150"/>
+              <path class="edge flow" data-for="visitor alb" d="M500 76V116H360V150"/>
+              <path class="edge flow" data-for="cloudfront s3" d="M136 173H150"/>
+              <path class="edge" data-for="cloudfront function" d="M76 196V250"/>
+              <path class="edge" data-for="cloudfront headers" d="M116 196V230H210V250"/>
+              <path class="edge flow" data-for="alb ecs" d="M420 173H434"/>
+              <path class="edge" data-for="ecr ecs" d="M470 196V232H392V250"/>
+              <path class="edge" data-for="ecs cloudwatch" d="M520 196V250"/>
+
+              <g class="node" data-node="github" aria-label="GitHub repositories"><rect x="16" y="30" width="120" height="46" rx="5"/><text x="26" y="50">GitHub</text><text class="sub" x="26" y="66">source · PRs</text></g>
+              <g class="node" data-node="actions" aria-label="GitHub Actions"><rect x="150" y="30" width="120" height="46" rx="5"/><text x="160" y="50">Actions</text><text class="sub" x="160" y="66">test · scan · plan</text></g>
+              <g class="node" data-node="iam" aria-label="IAM roles through OIDC"><rect x="284" y="30" width="120" height="46" rx="5"/><text x="294" y="50">IAM via OIDC</text><text class="sub" x="294" y="66">no stored keys</text></g>
+              <g class="node" data-node="visitor" aria-label="Visitor"><rect x="434" y="30" width="120" height="46" rx="5"/><text x="444" y="50">Visitor</text><text class="sub" x="444" y="66">HTTPS only</text></g>
+              <g class="node" data-node="cloudfront" aria-label="Amazon CloudFront"><rect x="16" y="150" width="120" height="46" rx="5"/><text x="26" y="170">CloudFront</text><text class="sub" x="26" y="186">TLS 1.2+ · cache</text></g>
+              <g class="node" data-node="s3" aria-label="Private S3 bucket"><rect x="150" y="150" width="120" height="46" rx="5"/><text x="160" y="170">S3, private</text><text class="sub" x="160" y="186">OAC · SigV4 only</text></g>
+              <g class="node" data-node="function" aria-label="CloudFront Function"><rect x="16" y="250" width="120" height="46" rx="5"/><text x="26" y="270">Function</text><text class="sub" x="26" y="286">host routing</text></g>
+              <g class="node" data-node="headers" aria-label="Response headers policy"><rect x="150" y="250" width="120" height="46" rx="5"/><text x="160" y="270">Headers</text><text class="sub" x="160" y="286">CSP · HSTS</text></g>
+              <g class="node" data-node="alb" aria-label="Application Load Balancer"><rect x="300" y="150" width="120" height="46" rx="5"/><text x="310" y="170">Load balancer</text><text class="sub" x="310" y="186">TLS 1.2–1.3 · /ready</text></g>
+              <g class="node" data-node="ecs" aria-label="ECS Fargate service"><rect x="434" y="150" width="120" height="46" rx="5"/><text x="444" y="170">ECS Fargate</text><text class="sub" x="444" y="186">ARM64 · by digest</text></g>
+              <g class="node" data-node="ecr" aria-label="Amazon ECR"><rect x="300" y="250" width="120" height="46" rx="5"/><text x="310" y="270">ECR</text><text class="sub" x="310" y="286">immutable tags</text></g>
+              <g class="node" data-node="cloudwatch" aria-label="Amazon CloudWatch"><rect x="434" y="250" width="120" height="46" rx="5"/><text x="444" y="270">CloudWatch</text><text class="sub" x="444" y="286">logs · metrics</text></g>
+            </svg>
+          </figure>
+          <div class="console-body map-caption" aria-live="polite">
+            <div class="map-detail" data-detail="github"><h3>GitHub repositories</h3><p>Two public repositories hold all code, infrastructure and evidence. Pull requests are the only way into <code>main</code>.</p><p class="where">ShivaSai06/secure-static-platform · ShivaSai06/container-delivery-platform</p></div>
+            <div class="map-detail" data-detail="actions"><h3>GitHub Actions</h3><p>Every pull request runs tests, Terraform validation, Checkov, gitleaks, actionlint and ShellCheck. Changes to AWS wait for a named environment approval.</p><p class="where">.github/workflows/validate.yml, terraform-apply.yml, deliver.yml</p></div>
+            <div class="map-detail" data-detail="iam"><h3>IAM roles through OIDC</h3><p>Each job swaps a short-lived GitHub token for one of three roles: plan, apply or deploy. Trust is pinned to the repository's numeric ID and the environment name.</p><p class="where">infra/bootstrap/bootstrap.yaml (CloudFormation)</p></div>
+            <div class="map-detail" data-detail="visitor"><h3>Visitor</h3><p>Reaches both systems over HTTPS only. Plain HTTP is redirected, and HSTS keeps the browser on HTTPS afterwards.</p><p class="where">DNS: DNS-only CNAME records at Cloudflare</p></div>
+            <div class="map-detail" data-detail="cloudfront"><h3>Amazon CloudFront</h3><p>The only public entry to the static platform: TLS 1.2 or later, an ACM certificate, PriceClass_200 edges and the managed CachingOptimized policy.</p><p class="where">infra/terraform/cloudfront.tf</p></div>
+            <div class="map-detail" data-detail="s3"><h3>Private S3 bucket</h3><p>Block Public Access is fully on and object ownership is enforced. The bucket policy lets exactly one distribution read, through SigV4-signed Origin Access Control. A direct request gets 403.</p><p class="where">infra/terraform/s3.tf</p></div>
+            <div class="map-detail" data-detail="function"><h3>CloudFront Function</h3><p>A viewer-request function that opens this portfolio for <code>projects.ju25.uk</code>, from the same distribution and bucket, so no extra infrastructure is needed.</p><p class="where">infra/terraform/functions/showcase.js</p></div>
+            <div class="map-detail" data-detail="headers"><h3>Response headers policy</h3><p>A deny-by-default Content-Security-Policy, HSTS for a year, nosniff, DENY framing and a locked-down Permissions-Policy, all set at the edge.</p><p class="where">infra/terraform/security_headers.json</p></div>
+            <div class="map-detail" data-detail="alb"><h3>Application Load Balancer</h3><p>The stable public endpoint for a service whose tasks come and go. It uses a TLS 1.3 and 1.2 policy, redirects HTTP and sends traffic only to targets that pass <code>/ready</code>.</p><p class="where">infra/terraform/alb.tf</p></div>
+            <div class="map-detail" data-detail="ecs"><h3>ECS on Fargate</h3><p>One ARM64 task (0.25 vCPU, 512 MiB): non-root, read-only root filesystem, all Linux capabilities dropped. The deployment circuit breaker rolls back automatically.</p><p class="where">infra/terraform/ecs.tf</p></div>
+            <div class="map-detail" data-detail="ecr"><h3>Amazon ECR</h3><p>Tags are immutable and images are scanned on push. Releases point at the image digest, so what was scanned is exactly what runs.</p><p class="where">infra/terraform/ecr.tf · scripts/push_image.sh</p></div>
+            <div class="map-detail" data-detail="cloudwatch"><h3>Amazon CloudWatch</h3><p>Structured ECS-format logs kept for seven days, a dashboard of service and load balancer metrics, and the logs printed in every release run.</p><p class="where">infra/terraform/observability.tf</p></div>
+          </div>
+          <p class="console-foot">Select a component. Each one is described from the Terraform and workflows in the two repositories.</p>
+        </div>
+      </div>
+
+      <div class="console" id="now">
+        <div class="console-head"><span>Right now</span><span class="prov live">Live</span></div>
+        <div class="console-body board">
+          <div>
+            <span class="host"><a href="https://static.ju25.uk/">static.ju25.uk</a> and projects.ju25.uk</span>
+            <span id="live-static" class="pill idle">Checking</span>
+            <span class="build" id="live-static-build">Asks /version.json for the commit being served</span>
+            <ul class="badges">
+              <li><a href="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml"><img src="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/deploy-site.yml/badge.svg?branch=main" alt="Deploy website workflow status" width="150" height="20"></a></li>
+              <li><a href="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/terraform-apply.yml"><img src="https://github.com/ShivaSai06/secure-static-platform/actions/workflows/terraform-apply.yml/badge.svg?branch=main" alt="Terraform apply workflow status, static platform" width="150" height="20"></a></li>
+            </ul>
+          </div>
+          <div>
+            <span class="host"><a href="https://app.ju25.uk/">app.ju25.uk</a></span>
+            <span id="live-app" class="pill idle">Checking</span>
+            <span class="build" id="live-app-build">Asks /api/info for the version and commit running</span>
+            <ul class="badges">
+              <li><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/deliver.yml"><img src="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/deliver.yml/badge.svg?branch=main" alt="Deliver workflow status" width="110" height="20"></a></li>
+              <li><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/terraform-apply.yml"><img src="https://github.com/ShivaSai06/container-delivery-platform/actions/workflows/terraform-apply.yml/badge.svg?branch=main" alt="Terraform apply workflow status, container platform" width="150" height="20"></a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="console-foot" id="live-time">Your browser asks both systems directly when this page opens. Badges come from GitHub.</p>
       </div>
     </section>
 
-    <section id="static" class="wrap">
-      <h2>Secure static platform</h2>
-      <p>A website served by CloudFront from an S3 bucket that has no public access. Terraform builds it, and GitHub Actions publishes it with short-lived credentials.</p>
-      <figure>
-        <!-- [html-validate-disable-next prefer-native-element -- a focusable, named scroll area] -->
-        <div class="diagram" role="region" tabindex="0" aria-label="Static platform diagram, scrolls sideways on small screens">
-          <img src="/assets/architecture.svg" width="720" height="500" alt="A visitor reaches CloudFront over HTTPS. CloudFront reads a private S3 bucket through Origin Access Control. Direct requests to S3 are denied. GitHub Actions uses OIDC roles to manage and publish.">
-        </div>
-      </figure>
-      <dl>
-        <dt>Built with</dt>
-        <dd>Terraform, CloudFormation, S3, CloudFront, ACM, IAM with OIDC, GitHub Actions</dd>
-        <dt>Security</dt>
-        <dd>Private origin readable by one distribution only, TLS 1.2 or later, a deny-by-default content policy, and separate plan, apply and deploy roles</dd>
-        <dt>Recorded evidence</dt>
-        <dd>Deployment, a rollback and roll forward, a drift check with no changes, and live security checks that passed</dd>
+    <section class="section wrap" aria-labelledby="scale-title">
+      <div class="section-head">
+        <span class="label"><span class="index">01</span> Scale I work at</span>
+        <h2 id="scale-title">An enterprise banking platform, in production every day</h2>
+        <p>The figures describe the platform I support professionally, not the AWS projects below. The employer, client and internal architecture are deliberately left out.</p>
+      </div>
+      <dl class="figures">
+        <div><dt>Users served</dt><dd>~30M</dd></div>
+        <div><dt>Microservices</dt><dd>150+</dd></div>
+        <div><dt>Data centres</dt><dd>4</dd></div>
+        <div><dt>Environments</dt><dd>7</dd></div>
+        <div><dt>Production releases</dt><dd>Daily, several</dd></div>
       </dl>
-      <p><a href="https://static.ju25.uk/">Open the site</a>, <a href="https://github.com/ShivaSai06/secure-static-platform">read the source</a>, or <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/evidence/README.md">read the evidence</a>.</p>
+      <p class="figures-note">Self-reported professional experience, rounded and generalised.</p>
     </section>
 
-    <section id="containers" class="wrap">
-      <h2>Container delivery platform</h2>
-      <p>A small Java service. A merge tests it, builds and scans one image, releases that image by digest to ECS Fargate, and fails unless the new commit is the one answering.</p>
-      <figure>
-        <!-- [html-validate-disable-next prefer-native-element -- a focusable, named scroll area] -->
-        <div class="diagram" role="region" tabindex="0" aria-label="Container platform diagram, scrolls sideways on small screens">
-          <img src="/assets/containers.svg" width="720" height="400" alt="A merge to main is tested, built, smoke tested and scanned, pushed to Amazon ECR and released by digest to one ARM64 task on ECS Fargate. Visitors reach the task over HTTPS through a load balancer. Logs and metrics go to CloudWatch.">
+    <section id="capabilities" class="section wrap" aria-labelledby="cap-title">
+      <div class="section-head">
+        <span class="label"><span class="index">02</span> Capabilities</span>
+        <h2 id="cap-title">What I use each tool for, and where you can see it</h2>
+        <p>Each line says what the tool does in real work. The tags say where it was used: <span class="where-used"><i>Work</i></span> means enterprise experience, <span class="where-used"><i class="p1">Edge</i></span> and <span class="where-used"><i class="p2">Containers</i></span> mean one of the public projects, where you can check it.</p>
+      </div>
+      <div class="caps">
+        <div class="cap">
+          <h3><span class="index">A</span> Cloud and infrastructure</h3>
+          <p>Two AWS systems in ap-south-2, built only from code.</p>
+          <ul>
+            <li><strong>IAM and OIDC federation</strong><span>Separate plan, apply and deploy roles; trust pinned to repository ID and environment.</span><span class="where-used"><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+            <li><strong>S3, CloudFront, ACM</strong><span>Private origin behind Origin Access Control; TLS at the edge; DNS-validated certificates.</span><span class="where-used"><i class="p1">Edge</i></span></li>
+            <li><strong>VPC, ALB, ECS, ECR</strong><span>Two-zone VPC with no NAT gateway; the task accepts traffic only from the load balancer.</span><span class="where-used"><i class="p2">Containers</i></span></li>
+            <li><strong>Terraform</strong><span>Every platform resource; mocked <code>terraform test</code> suites; S3 state with lock files; drift checks.</span><span class="where-used"><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+            <li><strong>CloudFormation</strong><span>A bootstrap stack for the state bucket and the roles, so Terraform never creates its own permissions.</span><span class="where-used"><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+          </ul>
         </div>
-      </figure>
-      <dl>
-        <dt>Built with</dt>
-        <dd>Java 21, Spring Boot, Maven, Docker, ECR, ECS Fargate, Application Load Balancer, CloudWatch, Terraform, GitHub Actions</dd>
-        <dt>Security</dt>
-        <dd>Non-root container with a read-only filesystem, a vulnerability gate before publishing, immutable tags, and a task reachable only through the load balancer</dd>
-        <dt>Recorded evidence</dt>
-        <dd>Two releases, a rollback and roll forward, stop and start, and an automatic rollback of a deliberately broken release</dd>
-      </dl>
-      <p><a href="https://app.ju25.uk/api/info">Ask the service what it is running</a>, <a href="https://github.com/ShivaSai06/container-delivery-platform">read the source</a>, or <a href="https://github.com/ShivaSai06/container-delivery-platform/blob/main/docs/evidence/README.md">read the evidence</a>.</p>
+        <div class="cap">
+          <h3><span class="index">B</span> Containers and platforms</h3>
+          <p>From cluster operations to a single well-built image.</p>
+          <ul>
+            <li><strong>Red Hat OpenShift and Kubernetes</strong><span>Running workloads for 150+ microservices: deployments, routes, quotas, RBAC and ServiceAccounts.</span><span class="where-used"><i>Work</i></span></li>
+            <li><strong>Quay and image mirroring</strong><span>Registry operations and mirroring images between environments and data centres.</span><span class="where-used"><i>Work</i></span></li>
+            <li><strong>Docker</strong><span>Multi-stage builds, base images pinned by digest, non-root user, read-only root filesystem.</span><span class="where-used"><i class="p2">Containers</i></span></li>
+            <li><strong>ECS Fargate on ARM64</strong><span>Rolling releases with a circuit breaker; liveness and readiness kept separate.</span><span class="where-used"><i class="p2">Containers</i></span></li>
+          </ul>
+        </div>
+        <div class="cap">
+          <h3><span class="index">C</span> DevOps and automation</h3>
+          <p>Pipelines that a reviewer can trust.</p>
+          <ul>
+            <li><strong>GitHub Actions</strong><span>Actions pinned to commit SHAs, read-only default token, environment approvals, OIDC instead of keys.</span><span class="where-used"><i>Work</i><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+            <li><strong>Argo CD and GitOps</strong><span>Declarative sync and promotion of releases across seven environments.</span><span class="where-used"><i>Work</i></span></li>
+            <li><strong>Quality and security gates</strong><span>Unit and integration tests, Trivy, Checkov, gitleaks, cfn-lint, TFLint, actionlint, ShellCheck.</span><span class="where-used"><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+            <li><strong>Release verification</strong><span>A run fails unless the commit it built is the one answering on the public address.</span><span class="where-used"><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+          </ul>
+        </div>
+        <div class="cap">
+          <h3><span class="index">D</span> Reliability and operations</h3>
+          <p>Seeing problems early and recovering on purpose.</p>
+          <ul>
+            <li><strong>Dynatrace</strong><span>Monitoring and incident investigation across services and data centres.</span><span class="where-used"><i>Work</i></span></li>
+            <li><strong>Incident response and RCA</strong><span>Production troubleshooting and root cause analysis after incidents.</span><span class="where-used"><i>Work</i></span></li>
+            <li><strong>Disaster recovery</strong><span>DR drills and cross-data-centre migration.</span><span class="where-used"><i>Work</i></span></li>
+            <li><strong>CloudWatch</strong><span>Structured logs, a service dashboard and logs printed in every release run.</span><span class="where-used"><i class="p2">Containers</i></span></li>
+            <li><strong>Rollback and roll-forward</strong><span>By commit for the site and by image digest for the service. Both are drilled and recorded.</span><span class="where-used"><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+            <li><strong>TLS and certificates</strong><span>Certificate management and renewal; ACM with DNS validation; modern TLS policies.</span><span class="where-used"><i>Work</i><i class="p1">Edge</i><i class="p2">Containers</i></span></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
-    <section id="monitoring" class="wrap">
-      <h2>Monitoring</h2>
-      <p>CloudWatch collects the service and load balancer metrics. The dashboard needs an AWS sign-in, so these are readings copied from it, not a live feed.</p>
-      <p>Container platform, 4 December 2026, 06:00 to 07:27 UTC, a period that included releases, rollbacks and deliberate stops.</p>
+    <section id="experience" class="section wrap" aria-labelledby="xp-title">
+      <div class="section-head">
+        <span class="label"><span class="index">03</span> Professional experience</span>
+        <h2 id="xp-title">Enterprise platform operations</h2>
+      </div>
+      <div class="xp">
+        <div class="xp-meta">
+          <h3>Platform and DevOps engineering, large-scale banking platform</h3>
+          <p>A shared OpenShift platform that serves roughly 30 million users through more than 150 microservices, across four data centres and seven environments, with several production releases a day.</p>
+          <p>Described in general terms. No employer, client, internal hostnames or security details are published here.</p>
+          <ul class="certs" aria-label="Certifications">
+            <li><span class="mono">SAA</span><span>AWS Certified Solutions Architect – Associate</span></li>
+            <li><span class="mono">CLF</span><span>AWS Certified Cloud Practitioner</span></li>
+          </ul>
+        </div>
+        <dl class="duties">
+          <div><dt>OpenShift and Kubernetes operations</dt><dd>Administering the platform that runs the microservices: workloads, scheduling, routes and capacity, across clusters and environments.</dd></div>
+          <div><dt>Release operations</dt><dd>Running production releases several times a day, with GitHub Actions CI/CD and Argo CD GitOps promotion.</dd></div>
+          <div><dt>Access control</dt><dd>RBAC and ServiceAccounts, so each workload and team holds only the permissions it needs.</dd></div>
+          <div><dt>Monitoring and incidents</dt><dd>Dynatrace monitoring, incident investigation and root cause analysis, through to production troubleshooting.</dd></div>
+          <div><dt>Resilience</dt><dd>Disaster recovery drills and migration of workloads between data centres.</dd></div>
+          <div><dt>Registry and supply chain</dt><dd>Quay container registry operations and image mirroring between environments.</dd></div>
+          <div><dt>Certificates and TLS</dt><dd>Managing and renewing TLS certificates before they become incidents.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="projects" class="section wrap" aria-labelledby="projects-title">
+      <div class="section-head">
+        <span class="label"><span class="index">04</span> Projects</span>
+        <h2 id="projects-title">Two AWS systems, built and run end to end</h2>
+        <p>Personal projects, separate from my employer. They are small on purpose, so every decision can be read, tested and questioned.</p>
+      </div>
+
+      <article class="project" aria-labelledby="p1-title">
+        <div>
+          <div class="project-id"><span class="label"><span class="index">P1</span> static.ju25.uk</span><span class="pill ok">Deployed</span></div>
+          <h3 id="p1-title">Secure Edge Delivery Platform</h3>
+          <p>A website served only through CloudFront from a private S3 bucket. It is provisioned by Terraform and published by GitHub Actions with short-lived credentials. The bucket never faces the internet.</p>
+          <dl class="facts">
+            <div><dt>Problem</dt><dd>Static hosting usually means a public bucket, stored cloud keys or console clicks.</dd></div>
+            <div><dt>Objective</dt><dd>One path to the content, no long-lived credentials and a reproducible, verifiable deployment.</dd></div>
+            <div><dt>Key decisions</dt><dd>OAC with SigV4 instead of legacy OAI; CloudFormation bootstrap; three IAM roles; S3 lock file state.</dd></div>
+            <div><dt>Verified</dt><dd>Direct S3 request 403, HTTP to HTTPS 301, headers present, TLS 1.1 refused, rollback by commit.</dd></div>
+          </dl>
+          <div class="actions">
+            <a class="btn" href="/projects/secure-edge.html">Case study</a>
+            <a class="btn ghost" href="https://static.ju25.uk/">Interactive tour <span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="btn ghost" href="https://github.com/ShivaSai06/secure-static-platform">Source</a>
+          </div>
+        </div>
+        <div class="console">
+          <div class="console-head"><span>Request path</span><span class="prov">Explanation</span></div>
+          <div class="console-body">
+            <ol class="hops">
+              <li class="hop ok">Cloudflare DNS (DNS only) → CloudFront hostname</li>
+              <li class="hop ok">TLS 1.2+ with ACM certificate; HTTP → 301</li>
+              <li class="hop ok">Edge cache hit, or a signed origin request</li>
+              <li class="hop ok">OAC signs with SigV4 for this distribution</li>
+              <li class="hop ok">Bucket policy: allow only this distribution's ARN</li>
+              <li class="hop ok">Response leaves with CSP, HSTS and framing headers</li>
+              <li class="hop no">Anyone going straight to S3: 403</li>
+            </ol>
+            <p class="verdict ok"><strong>0</strong>servers, containers or stored AWS keys</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="project" aria-labelledby="p2-title">
+        <div>
+          <div class="project-id"><span class="label"><span class="index">P2</span> app.ju25.uk</span><span class="pill ok">Deployed</span></div>
+          <h3 id="p2-title">Container Delivery Control Plane</h3>
+          <p>A Java 21 Spring Boot service with its own operations interface. A merge tests it, builds and scans one ARM64 image, releases that image by digest to ECS Fargate, and fails unless the new commit is the one answering.</p>
+          <dl class="facts">
+            <div><dt>Problem</dt><dd>"It deployed" is not "it works". Tags move, rebuilds differ and failed releases linger.</dd></div>
+            <div><dt>Objective</dt><dd>Release the exact scanned image, prove which commit is live, and recover without a person rushing.</dd></div>
+            <div><dt>Key decisions</dt><dd>Deploy by digest; Fargate over EC2 or EKS; ALB as the stable endpoint; public subnets with no NAT gateway; one task.</dd></div>
+            <div><dt>Verified</dt><dd>Two releases, rollback and roll-forward, stop and start, and an automatic rollback of a deliberately broken release.</dd></div>
+          </dl>
+          <div class="actions">
+            <a class="btn" href="/projects/container-delivery.html">Case study</a>
+            <a class="btn ghost" href="https://app.ju25.uk/">Control plane <span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="btn ghost" href="https://github.com/ShivaSai06/container-delivery-platform">Source</a>
+          </div>
+        </div>
+        <div class="console">
+          <div class="console-head"><span>Delivery path</span><span class="prov">Explanation</span></div>
+          <div class="console-body">
+            <ol class="hops">
+              <li class="hop ok">Pull request: unit, integration, frontend and IaC checks</li>
+              <li class="hop ok">Build the ARM64 image natively; smoke test it read-only</li>
+              <li class="hop ok">Trivy gate: no fixable HIGH or CRITICAL findings</li>
+              <li class="hop ok">Approve <code>production</code>; push to ECR (immutable)</li>
+              <li class="hop ok">New task definition pinned to <code>sha256:…</code></li>
+              <li class="hop ok">Rolling deployment; circuit breaker armed</li>
+              <li class="hop ok">Verify health, readiness, version and commit</li>
+            </ol>
+            <p class="verdict ok"><strong>11.5 min</strong>automatic rollback of a broken release, old task serving throughout</p>
+          </div>
+        </div>
+      </article>
+
+      <h3 class="label" id="compare-title"><span class="index">↔</span> The two architectures side by side</h3>
       <div class="table">
-        <table>
+        <table class="compare" aria-labelledby="compare-title">
           <thead>
-            <tr><th scope="col">Measure</th><th scope="col">Reading</th></tr>
+            <tr><th scope="col">Concern</th><th scope="col">Secure Edge Delivery Platform</th><th scope="col">Container Delivery Control Plane</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Memory used, average and peak</th><td>17.5% and 21.5% of 512 MiB</td></tr>
-            <tr><th scope="row">CPU used, average and peak</th><td>7.1% and 99.7% of a quarter vCPU. The service reports no breakdown of when the peak happened.</td></tr>
-            <tr><th scope="row">Requests through the load balancer</th><td>87</td></tr>
-            <tr><th scope="row">Response time, 95th percentile</th><td>0.195 seconds</td></tr>
-            <tr><th scope="row">Errors returned by the service</th><td>None recorded</td></tr>
-            <tr><th scope="row">Errors returned by the load balancer</th><td>24 server errors. The service was deliberately stopped twice in this period, and the load balancer answers 503 while it is stopped.</td></tr>
+            <tr><th scope="row">Unit of release</th><td>Site files at a Git commit</td><td>Container image by digest</td></tr>
+            <tr><th scope="row">Compute</th><td>None</td><td>One Fargate task, ARM64, 0.25 vCPU, 512 MiB</td></tr>
+            <tr><th scope="row">Public entry</th><td>CloudFront, TLS 1.2+</td><td>Application Load Balancer, TLS 1.2 or 1.3</td></tr>
+            <tr><th scope="row">What protects the origin</th><td>Block Public Access and a bucket policy tied to one distribution</td><td>A security group that admits port 8080 only from the load balancer</td></tr>
+            <tr><th scope="row">Health signal</th><td>Smoke and configuration checks after each publish</td><td><code>/health</code> for the container, <code>/ready</code> for the load balancer</td></tr>
+            <tr><th scope="row">Rollback</th><td>Republish an earlier commit on <code>main</code></td><td>Redeploy an earlier digest; the circuit breaker rolls back automatically</td></tr>
+            <tr><th scope="row">Running cost</th><td>Cents a month (estimate)</td><td>About USD 34 a month at list price, mostly the load balancer</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section id="honest" class="wrap">
-      <h2>Limits and cost</h2>
-      <ul>
-        <li>These are demonstrations. The service runs one task in one region and is not highly available.</li>
-        <li>No web application firewall, access logs or alarms.</li>
-        <li>The static site costs cents. The container platform costs about 34 US dollars a month at list price while running, mostly the load balancer.</li>
-        <li>The AWS account is a time-limited Free plan. These addresses may stop working after January 2027; the code and evidence stay on GitHub.</li>
-      </ul>
+    <section id="operations" class="section wrap" aria-labelledby="ops-title">
+      <div class="section-head">
+        <span class="label"><span class="index">05</span> How I operate systems</span>
+        <h2 id="ops-title">Principles, each with the record that backs it</h2>
+        <p>Every claim below links to a workflow run or an evidence document in the public repositories.</p>
+      </div>
+      <dl class="decisions">
+        <div><dt><span class="mono">Prove the release</span>Live means the right commit is answering</dt><dd><p>Both pipelines end by asking the public address which commit it serves. A green build alone does not count.</p><p class="trade"><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47285487434">Release 1.1.0 run</a> · <a href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280027636">site publish run</a></p></dd></div>
+        <div><dt><span class="mono">Rehearse recovery</span>Rollback is drilled, not assumed</dt><dd><p>Rollback and roll-forward were run on both systems. A deliberately broken release was rolled back by ECS on its own while the old task kept serving.</p><p class="trade"><a href="https://github.com/ShivaSai06/container-delivery-platform/blob/main/docs/evidence/README.md">Container evidence</a> · <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/evidence/README.md">Edge evidence</a></p></dd></div>
+        <div><dt><span class="mono">Fail closed</span>Gates that really stop things</dt><dd><p>The first container validation failed on an image-scan finding and a ShellCheck warning, and nothing shipped until both were fixed.</p><p class="trade"><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47282490657">Failed run 47282490657</a></p></dd></div>
+        <div><dt><span class="mono">Least privilege</span>No keys, and no role does everything</dt><dd><p>GitHub exchanges an OIDC token for a role per stage. The pipeline cannot create IAM roles. When the apply role lacked one tagging permission, the run failed and the permission was added narrowly.</p><p class="trade"><a href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47290690014">Failed apply</a> · <a href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47291433787">apply after the fix</a></p></dd></div>
+        <div><dt><span class="mono">Watch for drift</span>Plans after the fact</dt><dd><p>A later plan found that the task definition was being replaced on every apply. The cause was fixed and a second plan showed no changes.</p><p class="trade"><a href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47293406783">Drift found</a> · <a href="https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47293988619">clean apply</a></p></dd></div>
+        <div><dt><span class="mono">Be honest about limits</span>What is not done is written down</dt><dd><p>One task in one region, no WAF, no alarms, self-approved deployments, a Free plan account. Each repository lists its limitations and what was never tested.</p></dd></div>
+      </dl>
+    </section>
+
+    <section id="contact" class="section wrap" aria-labelledby="contact-title">
+      <div class="contact">
+        <div>
+          <span class="label"><span class="index">06</span> Contact</span>
+          <h2 id="contact-title">Looking for platform, DevOps, cloud or SRE work.</h2>
+          <p class="lead">The repositories are the best introduction. Each one has a README, architecture decisions, runbooks and evidence.</p>
+        </div>
+        <ul class="links-list">
+          <li><a href="https://github.com/ShivaSai06"><span>GitHub profile</span><span>ShivaSai06</span></a></li>
+          <li><a href="https://github.com/ShivaSai06/secure-static-platform"><span>Secure Edge Delivery Platform</span><span>repo</span></a></li>
+          <li><a href="https://github.com/ShivaSai06/container-delivery-platform"><span>Container Delivery Control Plane</span><span>repo</span></a></li>
+          <li><a href="https://app.ju25.uk/api/info"><span>Ask the service what it runs</span><span>JSON</span></a></li>
+        </ul>
+      </div>
     </section>
   </main>
 
-  <footer class="wrap">
-    <p>Built and operated as portfolio work.</p>
+  <footer class="site-foot">
+    <div class="wrap">
+      <p>Served from a private S3 bucket through CloudFront. This page is part of the <a href="https://github.com/ShivaSai06/secure-static-platform">secure-static-platform</a> repository.</p>
+      <p>The AWS account is a time-limited Free plan; the live links may stop after January 2027.</p>
+    </div>
   </footer>
 </body>
 </html>
