@@ -106,6 +106,7 @@ python3 scripts/serve.py      # preview at http://127.0.0.1:8000 with the produc
 - [CI/CD pipeline](docs/ci-cd.md)
 - [Troubleshooting and failure scenarios](docs/troubleshooting.md)
 - [Rollback](docs/rollback.md)
+- [Operating and extending](docs/extending.md)
 - [Cost](docs/cost.md) and [cleanup](docs/cleanup.md)
 - [Known limitations and future work](docs/limitations.md)
 - [Interview questions](docs/interview-prep.md)
