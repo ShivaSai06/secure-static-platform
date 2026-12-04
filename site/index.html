@@ -33,10 +33,10 @@
   <main id="main">
     <section class="intro wrap" aria-labelledby="title">
       <h1 id="title">The bucket never faces the internet</h1>
-      <p class="lead">This site is designed to live in a private Amazon S3 bucket. The only reader is one CloudFront distribution, which signs each request to prove who it is.</p>
+      <p class="lead">This site lives in a private Amazon S3 bucket. The only reader is one CloudFront distribution, which signs each request to prove who it is.</p>
 
       <fieldset class="trace">
-        <legend>Pick a request to see what the design should answer</legend>
+        <legend>Pick a request to see how the platform answers</legend>
 
         <input type="radio" name="request" id="req-https" checked>
         <label for="req-https">Visit over HTTPS</label>
@@ -127,7 +127,7 @@
         <dt>Bootstrap, once, with CloudFormation</dt>
         <dd>A private, versioned, encrypted bucket for Terraform state, and three IAM roles: plan, apply and deploy. It reuses the account's existing GitHub OIDC provider.</dd>
         <dt>Platform, repeatedly, with Terraform</dt>
-        <dd>The site bucket, Origin Access Control, security headers policy and CloudFront distribution. State is locked with an S3 lock file.</dd>
+        <dd>The site bucket, Origin Access Control, security headers policy, TLS certificate and CloudFront distribution. State is locked with an S3 lock file.</dd>
       </dl>
     </section>
 
@@ -163,7 +163,7 @@
       <h2>Cost decisions</h2>
       <ul>
         <li>No servers, containers, databases, load balancers or NAT gateways.</li>
-        <li>The default CloudFront domain and certificate, so there is no domain to rent.</li>
+        <li>A free ACM certificate on an existing domain, with DNS at Cloudflare in DNS-only mode.</li>
         <li>S3-managed encryption keys instead of a paid customer key.</li>
         <li>Old file versions expire after 30 days.</li>
         <li>Teardown is a workflow that asks for a typed confirmation.</li>
@@ -174,7 +174,7 @@
     <section id="limitations" class="wrap">
       <h2>Known limitations</h2>
       <ul>
-        <li>Without a custom domain, the default CloudFront certificate cannot require a modern minimum TLS version.</li>
+        <li>DNS records are managed by hand, outside Terraform.</li>
         <li>No web application firewall, access logs or uptime alarms.</li>
         <li>The origin is in one region, with no failover bucket.</li>
         <li>Missing files and refused files both appear as 404.</li>
@@ -185,6 +185,7 @@
 
   <footer class="wrap">
     <p>A portfolio project. It shows engineering decisions and is not a complete enterprise platform.</p>
+    <p><a href="https://github.com/ShivaSai06/secure-static-platform">Source code, documentation and deployment evidence on GitHub</a></p>
   </footer>
 </body>
 </html>
