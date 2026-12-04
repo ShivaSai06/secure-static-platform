@@ -12,7 +12,7 @@
 ## Reliability and operations
 
 - One origin bucket in one region, no failover.
-- No monitoring, alarms or uptime checks.
+- No monitoring, alarms or uptime checks. The metrics on the projects page are a dated snapshot.
 - Real 403 problems look like 404 to visitors.
 - One environment: there is no staging copy.
 - The plan reviewed before approval is recalculated at apply time.

@@ -41,7 +41,11 @@ The domain's DNS is hosted at Cloudflare; AWS holds only the certificate and the
 Only add records; leave the zone's existing records alone. Keep the validation records, because ACM uses them to
 renew the certificate. Records are DNS only so that CloudFront, not Cloudflare, terminates TLS.
 
-**Rollback:** delete the two hostname CNAMEs, set `DOMAIN_NAMES` to `[]` and apply. The site stays reachable on its
+**Projects page:** `gh variable set SHOWCASE_DOMAIN --body projects.example.com`, then apply. The page's text,
+links and the allowed origin in `security_headers.json` are specific to this deployment; change them for yours.
+
+**Rollback:** delete the two hostname CNAMEs, delete the `SHOWCASE_DOMAIN` variable, set `DOMAIN_NAMES` to `[]`
+and apply. The site stays reachable on its
 `cloudfront.net` address, and the certificate is deleted.
 
 ## Routine changes

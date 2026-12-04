@@ -19,6 +19,14 @@ These are anticipated failures. The first deployment on 4 December 2026 succeede
 | Destroy fails on the bucket | Objects or versions remain | Re-run destroy; it empties the bucket first |
 | Accessibility or link check fails | Page regression or an external site is down | Read the job log before re-running |
 
+## Met while adding the projects page
+
+| What happened | Cause | Fix |
+|---|---|---|
+| Apply failed: not authorized to perform `cloudfront:TagResource` on a function | Provider default tags also apply to functions | add the three function tag actions to the bootstrap roles, then apply again |
+| An apply stayed `pending` | A site deployment awaiting approval held the shared concurrency group | approve or cancel the waiting run |
+| Cross-origin check returned 403 with `curl -I` | `-I` sends `HEAD`; the service allows `GET` only | test with a `GET` request |
+
 ## Failure behaviour
 
 - **S3 unavailable:** cached objects are still served until they expire; uncached requests fail. There is no
