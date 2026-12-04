@@ -1,6 +1,6 @@
 # Troubleshooting and failure scenarios
 
-These are anticipated failures. None has been observed yet, because the platform has not been deployed.
+These are anticipated failures. The first deployment on 4 December 2026 succeeded without hitting them.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
@@ -13,6 +13,7 @@ These are anticipated failures. None has been observed yet, because the platform
 | Every page returns 403 | Bucket is empty (no `404.html` either) | Run the deploy workflow |
 | Pages return 403 after deployment | Bucket policy or OAC mismatch | Run `verify_aws_config.py` |
 | Old content still served | Invalidation failed or browser cache | Check the deploy log; hard refresh |
+| Apply sits at `aws_acm_certificate_validation` | The DNS validation records are missing or proxied | Add them as DNS-only CNAMEs; apply waits up to 50 minutes |
 | `direct-s3-denied` fails | The object is publicly readable | Treat as an incident: check Block Public Access and the bucket policy immediately |
 | `security-headers` fails | Headers file and distribution differ | Apply Terraform, then invalidate |
 | Destroy fails on the bucket | Objects or versions remain | Re-run destroy; it empties the bucket first |

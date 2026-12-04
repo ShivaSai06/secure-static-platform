@@ -1,6 +1,6 @@
 # Cost
 
-These are **estimates from list prices**, not a bill. Nothing has been deployed. Prices change; check the AWS
+These are **estimates from list prices**, not a bill. Deployed on 4 December 2026; no bill has been measured yet. Prices change; check the AWS
 pricing pages for your region and plan.
 
 | Item | Price used (ap-south-2) | Expected for this site |
@@ -12,6 +12,8 @@ pricing pages for your region and plan.
 | CloudFront (pay-as-you-go) | an always-free monthly allowance of 1 TB and 10 million requests applies | zero at demonstration traffic |
 | CloudFront invalidations | first 1,000 paths a month free; each deploy uses one | zero |
 | IAM, CloudFormation for these resources | no charge | zero |
+| ACM public certificate | no charge | zero |
+| DNS at Cloudflare (existing zone) | no added charge | zero |
 | GitHub Actions standard runners, public repository | no charge | zero |
 
 Expected total: **under USD 0.10 a month**.

@@ -17,6 +17,12 @@ Then stop further runs:
 gh variable set DEPLOY_ENABLED --body false
 ```
 
+## DNS records
+
+With a custom domain, delete only the records added for this project: the `static` and `projects` CNAMEs and
+the two `_...` ACM validation CNAMEs. Delete the hostname CNAMEs **before** the distribution, so that no record
+is left pointing at a CloudFront name you no longer control. Touch nothing else in the zone.
+
 ## 2. Remove the bootstrap (optional)
 
 Only after the platform is destroyed, because the roles and state are needed to destroy it.
