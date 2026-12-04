@@ -2,8 +2,9 @@
 
 ## Security
 
-- The default CloudFront certificate fixes the minimum protocol at TLSv1. A modern minimum needs a custom
-  domain and an ACM certificate in `us-east-1`.
+- Without a custom domain, the default CloudFront certificate cannot enforce a minimum above TLSv1. With one,
+  TLS 1.2 is required.
+- DNS records are added by hand at an external provider; Terraform does not manage them.
 - No WAF, rate limiting, access logs or threat detection.
 - Some IAM permissions cannot be narrowed; see [security](security.md).
 - A single maintainer approves their own deployments.
@@ -25,5 +26,5 @@
 
 ## Possible next steps
 
-Custom domain with a stricter TLS policy, CloudFront logging, an uptime check with an alarm, a preview
+CloudFront logging, an uptime check with an alarm, a preview
 environment per pull request, and fingerprinted assets.

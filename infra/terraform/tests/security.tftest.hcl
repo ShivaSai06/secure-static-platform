@@ -19,6 +19,22 @@ mock_provider "aws" {
   }
 }
 
+mock_provider "aws" {
+  alias = "us_east_1"
+
+  mock_resource "aws_acm_certificate" {
+    defaults = {
+      arn = "arn:aws:acm:us-east-1:111111111111:certificate/example"
+    }
+  }
+
+  mock_resource "aws_acm_certificate_validation" {
+    defaults = {
+      certificate_arn = "arn:aws:acm:us-east-1:111111111111:certificate/example"
+    }
+  }
+}
+
 run "bucket_is_private" {
   assert {
     condition = alltrue([
@@ -157,4 +173,60 @@ run "rejects_an_unknown_price_class" {
   }
 
   expect_failures = [var.price_class]
+}
+
+run "without_a_domain_the_default_certificate_is_used" {
+  assert {
+    condition     = length(aws_acm_certificate.site) == 0 && length(aws_cloudfront_distribution.site.aliases) == 0
+    error_message = "No certificate or alias may be created unless a domain is configured."
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.site.viewer_certificate[0].cloudfront_default_certificate
+    error_message = "The default CloudFront certificate must be used."
+  }
+}
+
+run "custom_domains_get_a_dns_validated_certificate_and_modern_tls" {
+  variables {
+    domain_names = ["static.example.com", "projects.example.com"]
+  }
+
+  assert {
+    condition = (
+      aws_acm_certificate.site[0].domain_name == "static.example.com" &&
+      toset(aws_acm_certificate.site[0].subject_alternative_names) == toset(["projects.example.com"]) &&
+      aws_acm_certificate.site[0].validation_method == "DNS"
+    )
+    error_message = "One DNS-validated certificate must cover every configured name."
+  }
+
+  assert {
+    condition     = toset(aws_cloudfront_distribution.site.aliases) == toset(["static.example.com", "projects.example.com"])
+    error_message = "Every configured name must be an alias of the distribution."
+  }
+
+  assert {
+    condition = (
+      aws_cloudfront_distribution.site.viewer_certificate[0].minimum_protocol_version == "TLSv1.2_2021" &&
+      aws_cloudfront_distribution.site.viewer_certificate[0].ssl_support_method == "sni-only" &&
+      aws_cloudfront_distribution.site.viewer_certificate[0].acm_certificate_arn == aws_acm_certificate_validation.site[0].certificate_arn
+    )
+    error_message = "A custom domain must require TLS 1.2 and use the validated certificate."
+  }
+
+  assert {
+    condition     = output.site_url == "https://static.example.com"
+    error_message = "The site address must be the first custom domain."
+  }
+}
+
+run "rejects_a_domain_that_is_not_a_hostname" {
+  command = plan
+
+  variables {
+    domain_names = ["https://static.example.com/"]
+  }
+
+  expect_failures = [var.domain_names]
 }

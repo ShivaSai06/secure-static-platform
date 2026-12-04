@@ -20,6 +20,30 @@ Complete [bootstrap](bootstrap.md) first.
 
 Between steps 3 and 5 the bucket is empty, so the site answers with an error. That is expected.
 
+## Custom domain
+
+The domain's DNS is hosted at Cloudflare; AWS holds only the certificate and the distribution.
+
+1. `gh variable set DOMAIN_NAMES --body '["static.example.com","projects.example.com"]'`
+2. Run the apply workflow. It requests an ACM certificate in `us-east-1` and waits for it to be issued.
+3. While it waits, read the validation records and add each as a **DNS only** CNAME:
+
+   ```bash
+   aws acm list-certificates --region us-east-1
+   aws acm describe-certificate --region us-east-1 --certificate-arn <arn> \
+     --query 'Certificate.DomainValidationOptions[].ResourceRecord'
+   ```
+
+4. When apply finishes, add a **DNS only** CNAME for each hostname pointing at the CloudFront domain shown in
+   the run summary.
+5. `gh variable set SITE_URL --body "https://static.example.com"`, then run the verification workflow.
+
+Only add records; leave the zone's existing records alone. Keep the validation records, because ACM uses them to
+renew the certificate. Records are DNS only so that CloudFront, not Cloudflare, terminates TLS.
+
+**Rollback:** delete the two hostname CNAMEs, set `DOMAIN_NAMES` to `[]` and apply. The site stays reachable on its
+`cloudfront.net` address, and the certificate is deleted.
+
 ## Routine changes
 
 Open a pull request, wait for the checks, merge, approve the environment. Changes under `site/` publish the

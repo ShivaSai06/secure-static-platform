@@ -164,6 +164,21 @@ Resources:
                 Condition:
                   StringEquals:
                     aws:ResourceTag/Project: !Ref ProjectName
+              - Sid: ReadProjectCertificate
+                Effect: Allow
+                Action:
+                  - acm:DescribeCertificate
+                  - acm:ListTagsForCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:us-east-1:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: !Ref ProjectName
+              - Sid: ReadProjectFunctions
+                Effect: Allow
+                Action:
+                  - cloudfront:DescribeFunction
+                  - cloudfront:GetFunction
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/${ProjectName}-*"
               - Sid: ReadAccessControlsAndHeaderPolicies
                 Effect: Allow
                 Action:
@@ -288,6 +303,43 @@ Resources:
                 Condition:
                   StringEquals:
                     aws:ResourceTag/Project: !Ref ProjectName
+              # ACM has no resource to name before the certificate exists.
+              - Sid: RequestTaggedCertificate
+                Effect: Allow
+                Action: acm:RequestCertificate
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Project: !Ref ProjectName
+              - Sid: TagCertificateAtCreation
+                Effect: Allow
+                Action: acm:AddTagsToCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:us-east-1:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Project: !Ref ProjectName
+              - Sid: ManageProjectCertificate
+                Effect: Allow
+                Action:
+                  - acm:DescribeCertificate
+                  - acm:DeleteCertificate
+                  - acm:ListTagsForCertificate
+                  - acm:AddTagsToCertificate
+                  - acm:RemoveTagsFromCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:us-east-1:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: !Ref ProjectName
+              - Sid: ManageProjectFunctions
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateFunction
+                  - cloudfront:DescribeFunction
+                  - cloudfront:GetFunction
+                  - cloudfront:UpdateFunction
+                  - cloudfront:PublishFunction
+                  - cloudfront:DeleteFunction
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/${ProjectName}-*"
               # AWS offers no resource-level control for these two create calls.
               - Sid: CreateAccessControlsAndHeaderPolicies
                 Effect: Allow

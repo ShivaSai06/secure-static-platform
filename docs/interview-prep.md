@@ -55,7 +55,7 @@ rollback, but need a build step.
 Re-run the deploy workflow with an earlier commit from `main`, verify, then revert on `main`.
 
 **Where would this fall short in production?**
-No custom domain or modern TLS policy, no WAF, logging or alarms, one region, one environment and self-approval.
+No WAF, logging or alarms, one region, one environment and self-approval.
 
 **What happens if S3 goes down in the region?**
 Cached objects continue to be served until they expire; misses fail. An origin group with a replicated bucket
