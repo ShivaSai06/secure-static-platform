@@ -19,7 +19,7 @@
 
 ## Not yet verified
 
-- Nothing has been deployed, so IAM sufficiency, CloudFront creation and every post-deployment check are untested.
+- The destroy workflow has not been run, so the apply role's delete permissions are untested.
 - The architecture SVG was drawn by hand to match the Mermaid source. `scripts/render_diagram.sh` can generate it
   from the source instead, but has not been run.
 - Assets are not fingerprinted, so they use a short cache lifetime.

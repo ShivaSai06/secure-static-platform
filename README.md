@@ -3,8 +3,17 @@
 A static website served by Amazon CloudFront from a **private** S3 bucket, provisioned with Terraform and
 deployed by GitHub Actions using OpenID Connect (OIDC), with no stored AWS keys.
 
-> **Status:** implemented and checked offline. **Not yet deployed.** Results from a real deployment will be
-> recorded in [docs/evidence](docs/evidence/README.md).
+**Live site:** <https://static.ju25.uk> ·
+**Evidence:** [docs/evidence](docs/evidence/README.md) (deployed and verified on 4 December 2026)
+
+> The AWS account behind the live site is a time-limited Free plan. The link may stop working after
+> January 2027; the code and evidence remain.
+
+## Technologies
+
+Terraform 1.16, AWS CloudFormation, Amazon S3, Amazon CloudFront (Origin Access Control, response headers),
+AWS Certificate Manager, IAM with OIDC federation, GitHub Actions, Cloudflare DNS, Python (tests and
+verification), Bash, HTML, CSS and JavaScript.
 
 ## Architecture
 
@@ -24,7 +33,7 @@ flowchart TB
     roles -->|"upload files"| s3
 ```
 
-**Request flow.** A visitor connects to CloudFront over HTTPS (HTTP is redirected). On a cache miss, CloudFront
+**Request flow.** The hostname is a DNS-only CNAME at Cloudflare pointing to CloudFront. A visitor connects to CloudFront over HTTPS (HTTP is redirected). On a cache miss, CloudFront
 signs a request to S3 with SigV4 through Origin Access Control. The bucket policy allows `s3:GetObject` only to
 CloudFront acting for this one distribution. CloudFront adds security headers and caches the response.
 
@@ -56,6 +65,25 @@ After publishing, the public behaviour and the AWS settings are checked.
 | `tests/` | Python tests for site, scripts, workflows and IAM design |
 | `.github/workflows/` | Validate, plan, apply, deploy, verify, destroy |
 | `docs/` | Design, operations and interview notes |
+
+## Deploy it
+
+1. Create the repository and deploy the [bootstrap stack](docs/bootstrap.md) (state bucket and three roles).
+2. Set the repository variables and secrets, then approve `terraform apply` ([deployment](docs/deployment.md)).
+3. Optionally point your own domain at the distribution (same document).
+4. Approve the website publish. The run finishes by testing the live site.
+
+## Security, testing and cost
+
+- **Security:** private origin, one permitted reader, strict response headers, TLS 1.2 on the custom domain,
+  short-lived pipeline credentials split into three roles. Details and unavoidable wildcards:
+  [security](docs/security.md).
+- **CI/CD:** pull requests are validated and planned read-only; changes to AWS wait for an environment approval
+  ([pipeline](docs/ci-cd.md)).
+- **Testing:** unit tests for scripts, workflows, IAM design and the site; mocked `terraform test`; security
+  scanners; then smoke and configuration checks against the live system.
+- **Cost:** no always-on compute. Expected well under USD 0.10 a month at demonstration traffic
+  ([cost](docs/cost.md)). Remove everything with [cleanup](docs/cleanup.md).
 
 ## Run the checks locally
 

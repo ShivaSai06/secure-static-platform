@@ -1,21 +1,87 @@
 # Evidence
 
-Record only real results here, with the date, commit and workflow run link. Remove account IDs and ARNs.
+Real results from 4 December 2026. Account identifiers are omitted. Workflow logs mask the account ID.
+GitHub keeps run logs for a limited time, so the outputs that matter are copied here.
 
-## Offline validation
+Base URL for run numbers: `https://github.com/ShivaSai06/secure-static-platform/actions/runs/<run>`
 
-Run before any deployment, with no AWS resources involved. Link the first CI run here once the repository
-exists.
+## Pipeline runs
 
-## Deployment
+| What | Run | Result |
+|---|---|---|
+| First validation on `main` | [47277615699](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47277615699) | success |
+| Pull request: checks | [47278357846](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47278357846) | success |
+| Pull request: plan with the read-only role | [47278357875](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47278357875) | 12 to add, 0 to change, 0 to destroy |
+| Terraform apply (approved `infra`) | [47278600842](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47278600842) | 12 added, 0 changed, 0 destroyed |
+| Website publish (approved `production`) | [47280027636](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280027636) | success, all checks passed |
+| Rollback to the previous commit | [47280411395](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280411395) | live `version.json` showed `bd60884` |
+| Roll forward again | [47280738962](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280738962) | live `version.json` showed `d1bb75c` |
+| Drift check | [47281053167](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47281053167) | `No changes` |
 
-**None yet.** The platform has not been deployed.
+The `infra` and `production` approvals were given by the repository owner's account, which is also the author.
+This is self-approval, not independent review.
+
+## Live site checks
+
+```
+PASS  https-200           status 200
+PASS  http-redirects      status 301, location https://static.ju25.uk/
+PASS  security-headers    all present
+PASS  direct-s3-denied    status 403
+PASS  unknown-path-404    status 404
+PASS  deployed-commit     expected d1bb75c8ede68b719f0e3667487c3fcfa91dd455, found the same
+```
+
+## AWS configuration checks
+
+```
+PASS  block-public-access
+PASS  bucket-not-public
+PASS  only-this-distribution
+PASS  origin-uses-oac
+PASS  oac-signs-sigv4
+PASS  https-redirect
+PASS  headers-policy-attached
+PASS  modern-tls-on-custom-domain
+```
+
+The CloudFront distribution reported `Deployed`.
+
+## Response headers
+
+```
+HTTP/2 200
+server: CloudFront
+content-type: text/html
+x-frame-options: DENY
+referrer-policy: strict-origin-when-cross-origin
+content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+x-content-type-options: nosniff
+strict-transport-security: max-age=31536000; includeSubDomains
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+```
+
+## Certificate and TLS
 
 | Item | Result |
 |---|---|
-| Site URL | not available |
-| `terraform apply` run | not run |
-| Deploy run | not run |
-| Public smoke tests | not run |
-| AWS configuration checks | not run |
-| Destroy tested | not run |
+| Issuer | Amazon (ACM), DNS validated |
+| Names | `static.ju25.uk`, `projects.ju25.uk` |
+| Valid | 4 December 2026 to 20 June 2027 |
+| TLS 1.1 request | refused with a protocol version alert |
+
+## Content matches the source
+
+SHA-256 of each file fetched from the live site equalled the file in Git at `d1bb75c`: `index.html`,
+`404.html`, `styles.css`, `main.js`, `favicon.svg`, `robots.txt`, `assets/architecture.svg`,
+`assets/architecture.mmd`.
+
+## Local checks before publication
+
+72 Python tests, 11 mocked Terraform tests, HTML validation, accessibility on two pages with no errors,
+cfn-lint, Checkov with no failed checks, and a gitleaks scan with no findings. IAM Access Analyzer returned no
+findings for the three role policies.
+
+## Not tested
+
+The destroy workflow has not been run, because the site is meant to stay up.
