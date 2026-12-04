@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Secure Static Platform on AWS</title>
-  <meta name="description" content="A static website served by CloudFront from a private S3 bucket, built with Terraform and deployed by GitHub Actions using OIDC.">
+  <title>Secure Edge Delivery Platform | CloudFront and private S3</title>
+  <meta name="description" content="An interactive tour of a static platform on AWS: CloudFront in front of a private S3 bucket through Origin Access Control, provisioned with Terraform and deployed by GitHub Actions with OIDC.">
+  <meta name="theme-color" content="#f3f1ec">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script src="/main.js" defer></script>
@@ -14,165 +15,424 @@
 
   <header class="bar">
     <div class="wrap bar-inner">
-      <a class="brand" href="/">Secure Static Platform</a>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">P1</span><span>Secure Edge Delivery <small>static.ju25.uk</small></span></a>
       <nav aria-label="Sections">
         <ul>
           <li><a href="#purpose">Purpose</a></li>
-          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#architecture">Request lifecycle</a></li>
           <li><a href="#security">Security</a></li>
           <li><a href="#infrastructure">Infrastructure</a></li>
           <li><a href="#pipeline">Pipeline</a></li>
           <li><a href="#verification">Verification</a></li>
           <li><a href="#cost">Cost</a></li>
-          <li><a href="#limitations">Limitations</a></li>
+          <li><a href="#limitations">Limits</a></li>
+          <li><a href="https://projects.ju25.uk/">Portfolio ↗</a></li>
         </ul>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="intro wrap" aria-labelledby="title">
-      <h1 id="title">The bucket never faces the internet</h1>
-      <p class="lead">This site lives in a private Amazon S3 bucket. The only reader is one CloudFront distribution, which signs each request to prove who it is.</p>
+    <section class="hero wrap" aria-labelledby="title">
+      <div class="hero-grid">
+        <div>
+          <span class="label"><span class="index">P1</span> Amazon CloudFront · private S3 · Terraform · GitHub OIDC</span>
+          <h1 id="title">The bucket <em>never faces</em> the internet.</h1>
+          <p class="lead">You are reading a file from a private Amazon S3 bucket. Its only reader is one CloudFront distribution, which proves who it is with a SigV4 signature on every origin request. Terraform built the platform; GitHub Actions published this page without a single stored AWS key.</p>
+          <div class="actions">
+            <a class="btn" href="#architecture">Follow a request <span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="btn ghost" href="/projects/secure-edge.html">Case study</a>
+            <a class="btn ghost" href="https://github.com/ShivaSai06/secure-static-platform">Source</a>
+          </div>
+        </div>
 
-      <fieldset class="trace">
-        <legend>Pick a request to see how the platform answers</legend>
+        <div class="console">
+          <div class="console-head"><span>Request-path demonstration</span><span class="prov recorded">Recorded</span></div>
+          <div class="console-body">
+            <fieldset class="trace">
+              <legend>Pick a request to see how the platform answers</legend>
+              <input type="radio" name="request" id="req-https" checked>
+              <input type="radio" name="request" id="req-http">
+              <input type="radio" name="request" id="req-direct">
+              <input type="radio" name="request" id="req-missing">
+              <div class="choices">
+                <label for="req-https">HTTPS via CloudFront</label>
+                <label for="req-http">Plain HTTP</label>
+                <label for="req-direct">Straight to S3</label>
+                <label for="req-missing">Missing page</label>
+              </div>
 
-        <input type="radio" name="request" id="req-https" checked>
-        <label for="req-https">Visit over HTTPS</label>
-        <input type="radio" name="request" id="req-http">
-        <label for="req-http">Visit over HTTP</label>
-        <input type="radio" name="request" id="req-direct">
-        <label for="req-direct">Go straight to S3</label>
-        <input type="radio" name="request" id="req-missing">
-        <label for="req-missing">Ask for a missing page</label>
-
-        <div class="outcome" data-for="req-https">
-          <ol class="hops">
-            <li class="hop ok">Visitor asks over HTTPS</li>
-            <li class="hop ok">CloudFront signs the request</li>
-            <li class="hop ok">S3 returns the file</li>
-          </ol>
-          <p class="verdict ok"><strong>200</strong> The page arrives with security headers.</p>
+              <div class="outcome" data-for="req-https">
+                <ol class="hops">
+                  <li class="hop ok">GET https://static.ju25.uk/</li>
+                  <li class="hop ok">TLS 1.2+ handshake, ACM certificate</li>
+                  <li class="hop ok">Cache hit, or OAC-signed request to S3</li>
+                  <li class="hop ok">Bucket policy matches this distribution</li>
+                </ol>
+                <p class="verdict ok"><strong>200</strong>page served with CSP, HSTS, nosniff, DENY framing</p>
+              </div>
+              <div class="outcome" data-for="req-http">
+                <ol class="hops">
+                  <li class="hop ok">GET http://static.ju25.uk/</li>
+                  <li class="hop turn">viewer_protocol_policy = redirect-to-https</li>
+                  <li class="hop idle">S3 is never contacted</li>
+                </ol>
+                <p class="verdict turn"><strong>301</strong>Location: https://static.ju25.uk/</p>
+              </div>
+              <div class="outcome" data-for="req-direct">
+                <ol class="hops">
+                  <li class="hop ok">GET https://&lt;bucket&gt;.s3.ap-south-2.amazonaws.com/index.html</li>
+                  <li class="hop idle">CloudFront bypassed: no signature</li>
+                  <li class="hop no">Block Public Access and the bucket policy refuse</li>
+                </ol>
+                <p class="verdict no"><strong>403</strong>AccessDenied. The bucket has no public path.</p>
+              </div>
+              <div class="outcome" data-for="req-missing">
+                <ol class="hops">
+                  <li class="hop ok">GET https://static.ju25.uk/does-not-exist</li>
+                  <li class="hop no">S3 answers 403: CloudFront may not list the bucket</li>
+                  <li class="hop turn">custom_error_response maps 403 and 404 to /404.html</li>
+                </ol>
+                <p class="verdict no"><strong>404</strong>custom not-found page, cached 60 seconds</p>
+              </div>
+            </fieldset>
+            <p class="evidence-line">Each outcome was observed on 4 Dec 2026 at 17:25 UTC by <code>scripts/verify_deployment.py</code>: https-200, http-redirects, security-headers, direct-s3-denied and unknown-path-404 all passed.</p>
+          </div>
         </div>
-        <div class="outcome" data-for="req-http">
-          <ol class="hops">
-            <li class="hop ok">Visitor asks over HTTP</li>
-            <li class="hop turn">CloudFront redirects to HTTPS</li>
-            <li class="hop idle">S3 is not contacted</li>
-          </ol>
-          <p class="verdict turn"><strong>301</strong> The browser is sent to the HTTPS address.</p>
-        </div>
-        <div class="outcome" data-for="req-direct">
-          <ol class="hops">
-            <li class="hop ok">Visitor uses the S3 address</li>
-            <li class="hop idle">CloudFront is bypassed</li>
-            <li class="hop no">S3 refuses the request</li>
-          </ol>
-          <p class="verdict no"><strong>403</strong> Access denied. The bucket has no public access.</p>
-        </div>
-        <div class="outcome" data-for="req-missing">
-          <ol class="hops">
-            <li class="hop ok">Visitor asks for a page that does not exist</li>
-            <li class="hop turn">CloudFront swaps in the error page</li>
-            <li class="hop no">S3 answers 403 for the missing key</li>
-          </ol>
-          <p class="verdict no"><strong>404</strong> A custom not-found page is shown.</p>
-        </div>
-      </fieldset>
+      </div>
     </section>
 
-    <section id="purpose" class="wrap">
-      <h2>Purpose</h2>
-      <p>Hosting a few files is easy. Hosting them without a public bucket, without stored cloud keys and without clicking through a console takes some design. This project is a small, complete example of doing that, built to be read, questioned and destroyed safely.</p>
+    <section id="purpose" class="section wrap" aria-labelledby="purpose-title">
+      <div class="section-head">
+        <span class="label"><span class="index">01</span> Purpose</span>
+        <h2 id="purpose-title">Hosting files is easy. Hosting them safely takes design.</h2>
+        <p>The usual shortcuts are a public bucket, an access key stored in CI, or a console click that nobody can reproduce. This platform removes all three and keeps every decision in code that can be read, tested, rebuilt and destroyed.</p>
+      </div>
+      <dl class="figures">
+        <div><dt>Public buckets</dt><dd>0</dd></div>
+        <div><dt>Stored AWS keys</dt><dd>0</dd></div>
+        <div><dt>Pipeline roles</dt><dd>3</dd></div>
+        <div><dt>Terraform resources</dt><dd>12 + 1</dd></div>
+        <div><dt>Monthly cost</dt><dd>Cents</dd></div>
+      </dl>
+      <p class="figures-note">12 resources in the first apply, plus the routing function added later. The cost is an estimate at demonstration traffic, not a measured bill.</p>
     </section>
 
-    <section id="architecture" class="wrap">
-      <h2>Architecture</h2>
-      <p>Visitors only ever talk to CloudFront. Terraform creates the platform resources, and GitHub Actions publishes the files.</p>
-      <figure>
-        <!-- [html-validate-disable-next prefer-native-element -- a focusable, named scroll area] -->
-        <div class="diagram" role="region" tabindex="0" aria-label="Architecture diagram, scrolls sideways on small screens">
-          <img src="/assets/architecture.svg" width="720" height="500" alt="A visitor connects over HTTPS to Amazon CloudFront. CloudFront uses Origin Access Control to read from a private S3 bucket. A direct request from the visitor to S3 is denied. GitHub Actions exchanges an OIDC token for IAM roles that manage CloudFront and upload files to S3.">
+    <section id="architecture" class="section wrap" aria-labelledby="arch-title">
+      <div class="section-head">
+        <span class="label"><span class="index">02</span> Interactive request lifecycle</span>
+        <h2 id="arch-title">Ten steps between a name and a byte</h2>
+        <p>Each step says what it does, how it is configured in the deployed Terraform, which security boundary it enforces and what happens when it fails. Use the list, the arrow keys or the buttons.</p>
+      </div>
+
+      <div data-explorer>
+        <ol class="path" aria-label="Where the selected step sits on the path">
+          <li><span data-step="1">DNS</span></li>
+          <li><span data-step="2">Edge</span></li>
+          <li><span data-step="3">TLS</span></li>
+          <li><span data-step="4">OAC</span></li>
+          <li><span data-step="5">SigV4</span></li>
+          <li><span data-step="6">S3</span></li>
+          <li><span data-step="7">Policy</span></li>
+          <li><span data-step="8">Deploy</span></li>
+          <li><span data-step="9">OIDC</span></li>
+          <li><span data-step="10">Invalidate</span></li>
+        </ol>
+        <div class="explorer">
+          <ol class="explorer-list">
+            <li><a href="#lc-dns"><span class="step">01</span><span class="name">DNS resolution</span></a></li>
+            <li><a href="#lc-edge"><span class="step">02</span><span class="name">CloudFront edge delivery</span></a></li>
+            <li><a href="#lc-tls"><span class="step">03</span><span class="name">HTTPS and TLS</span></a></li>
+            <li><a href="#lc-oac"><span class="step">04</span><span class="name">Origin Access Control</span></a></li>
+            <li><a href="#lc-sigv4"><span class="step">05</span><span class="name">SigV4 authentication</span></a></li>
+            <li><a href="#lc-s3"><span class="step">06</span><span class="name">Private S3 origin</span></a></li>
+            <li><a href="#lc-policy"><span class="step">07</span><span class="name">Bucket policy enforcement</span></a></li>
+            <li><a href="#lc-deploy"><span class="step">08</span><span class="name">GitHub Actions deployment</span></a></li>
+            <li><a href="#lc-oidc"><span class="step">09</span><span class="name">OIDC role assumption</span></a></li>
+            <li><a href="#lc-invalidate"><span class="step">10</span><span class="name">Cache invalidation</span></a></li>
+          </ol>
+          <div>
+            <article class="explorer-panel" id="lc-dns" data-step="1">
+              <span class="label">Step 01 · Cloudflare DNS</span>
+              <h3>DNS resolution</h3>
+              <p>The browser looks up <code>static.ju25.uk</code> and gets a CNAME to the distribution's <code>*.cloudfront.net</code> name. Anycast routes it to a nearby edge.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><p>A DNS-only (grey cloud) record at Cloudflare, so TLS ends at CloudFront with this platform's own certificate. The ACM validation CNAME stays in place for automatic renewal.</p></div>
+                <div><h4>Security boundary</h4><p class="boundary">None of its own. DNS is outside AWS and managed by hand; integrity comes from TLS in step 03.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">A wrong or missing record means the name does not resolve, and nothing in AWS can help. If the validation record is deleted, ACM cannot renew and the certificate expires in June 2027. Runbook: <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/certificate-and-dns.md">certificate and DNS</a>.</p>
+            </article>
+            <article class="explorer-panel" id="lc-edge" data-step="2">
+              <span class="label">Step 02 · cloudfront.tf</span>
+              <h3>CloudFront edge delivery</h3>
+              <p>The edge serves from cache when it can and fetches from the origin on a miss. A viewer-request function sends the <code>projects.ju25.uk</code> host to the portfolio page.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><ul><li><code>PriceClass_200</code>, which includes India</li><li>Managed <code>CachingOptimized</code> policy, compression on</li><li>Only <code>GET</code> and <code>HEAD</code>; HTTP/2 and HTTP/3; IPv6</li><li>403 and 404 become <code>/404.html</code></li></ul></div>
+                <div><h4>Security boundary</h4><p class="boundary">The only public entry point. Every rule (TLS, headers, methods) is applied here, in one place.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">Edge outages are AWS's to fix. Misconfiguration is ours, and every change is planned on a pull request, approved and checked again for drift afterwards.</p>
+            </article>
+            <article class="explorer-panel" id="lc-tls" data-step="3">
+              <span class="label">Step 03 · domain.tf, cloudfront.tf</span>
+              <h3>HTTPS and TLS</h3>
+              <p>CloudFront presents an ACM certificate for the custom names and redirects plain HTTP with a 301. HSTS tells browsers to use HTTPS for a year.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><ul><li>ACM certificate in <code>us-east-1</code>, DNS-validated, <code>sni-only</code></li><li><code>minimum_protocol_version = TLSv1.2_2021</code></li><li><code>viewer_protocol_policy = redirect-to-https</code></li><li>HSTS <code>max-age=31536000; includeSubDomains</code></li></ul></div>
+                <div><h4>Security boundary</h4><p class="boundary">Encryption and server identity in transit. A TLS 1.1 handshake was refused (checked 4 Dec 2026).</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">An expired or mismatched certificate makes browsers refuse the site. ACM renews on its own while the validation record exists. The certificate is valid until 20 June 2027.</p>
+            </article>
+            <article class="explorer-panel" id="lc-oac" data-step="4">
+              <span class="label">Step 04 · aws_cloudfront_origin_access_control</span>
+              <h3>Origin Access Control</h3>
+              <p>On a cache miss CloudFront does not fetch the object anonymously. OAC makes it sign the origin request as the CloudFront service, on behalf of this one distribution.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><pre><code>origin_access_control_origin_type = "s3"
+signing_behavior                  = "always"
+signing_protocol                  = "sigv4"</code></pre></div>
+                <div><h4>Security boundary</h4><p class="boundary">Proves CloudFront's identity to S3. It replaces the legacy Origin Access Identity, which cannot sign every request type and is no longer recommended.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">If OAC is detached, S3 gets unsigned requests and answers 403, which visitors see as the 404 page. It fails closed: no content leaks.</p>
+            </article>
+            <article class="explorer-panel" id="lc-sigv4" data-step="5">
+              <span class="label">Step 05 · Signature Version 4</span>
+              <h3>SigV4 authentication</h3>
+              <p>The origin request carries a SigV4 signature from the CloudFront service principal and the distribution's ARN as its source. S3 checks the signature before it reads the policy.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><p>Nothing to store or rotate. CloudFront holds the signing credentials, and the trust is expressed only in the bucket policy (step 07).</p></div>
+                <div><h4>Security boundary</h4><p class="boundary">Authenticity and integrity of the origin request, so a third party cannot pose as this distribution.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">A bad signature is a 403 at S3, again failing closed. The configuration check <code>oac-signs-sigv4</code> runs after every infrastructure change.</p>
+            </article>
+            <article class="explorer-panel" id="lc-s3" data-step="6">
+              <span class="label">Step 06 · s3.tf</span>
+              <h3>Private S3 origin</h3>
+              <p>The bucket holds the files and nothing else can read them. Its name comes from a generated suffix, so it does not reveal the account ID.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><ul><li>Block Public Access: all four settings on</li><li>Object ownership <code>BucketOwnerEnforced</code>, so ACLs are off</li><li>Versioning, with old versions expiring after 30 days</li><li>SSE-S3 encryption at rest</li></ul></div>
+                <div><h4>Security boundary</h4><p class="boundary">Confidentiality of the origin. Even a mistaken public policy is blocked by Block Public Access.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">A deleted or overwritten object can be recovered from its previous version for 30 days. Publishing a wrong commit is reversed by republishing an older one (<a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/rollback.md">rollback</a>).</p>
+            </article>
+            <article class="explorer-panel" id="lc-policy" data-step="7">
+              <span class="label">Step 07 · aws_s3_bucket_policy</span>
+              <h3>Bucket policy enforcement</h3>
+              <p>Two statements: read access for exactly one distribution, and a deny for any request that does not use TLS.</p>
+              <pre><code>Allow  s3:GetObject  Principal: cloudfront.amazonaws.com
+       Condition: AWS:SourceArn = &lt;this distribution&gt;
+Deny   s3:*          Principal: *
+       Condition: aws:SecureTransport = false</code></pre>
+              <div class="grid2">
+                <div><h4>Configuration</h4><p>Written in Terraform with the distribution's ARN, so another distribution, even in another account using the same service principal, is refused.</p></div>
+                <div><h4>Security boundary</h4><p class="boundary">Authorisation: who may read which objects. Listing is never allowed, which is why a missing key returns 403.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">The configuration check <code>only-this-distribution</code> fails the run if the policy drifts. Runbook: <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/cloudfront-s3-access.md">CloudFront and S3 access</a>.</p>
+            </article>
+            <article class="explorer-panel" id="lc-deploy" data-step="8">
+              <span class="label">Step 08 · deploy-site.yml, deploy_site.sh</span>
+              <h3>GitHub Actions deployment</h3>
+              <p>A merge that touches <code>site/</code> runs validation, then waits for approval of the <code>production</code> environment, then publishes.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><ol><li>Refuse symbolic links; require <code>index.html</code> and <code>404.html</code></li><li>Upload assets first, then HTML and <code>version.json</code></li><li>Delete files that are gone only at the end</li><li>A rollback input accepts only commits already on <code>main</code></li></ol></div>
+                <div><h4>Security boundary</h4><p class="boundary">Change control: a named approval plus a commit that passed every check.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">A failed upload leaves the old pages in place, because pages are uploaded after their assets. The verify job fails the run if the live commit differs from the one expected.</p>
+            </article>
+            <article class="explorer-panel" id="lc-oidc" data-step="9">
+              <span class="label">Step 09 · infra/bootstrap/bootstrap.yaml</span>
+              <h3>OIDC role assumption</h3>
+              <p>The job asks GitHub for a signed OIDC token and exchanges it with AWS STS for credentials that last about an hour. Nothing long-lived exists to leak.</p>
+              <pre><code>aud = sts.amazonaws.com
+sub = repo:ShivaSai06@&lt;owner-id&gt;/secure-static-platform@&lt;repo-id&gt;:environment:production</code></pre>
+              <div class="grid2">
+                <div><h4>Configuration</h4><p>Three roles: <strong>plan</strong> (read-only, pull requests and <code>main</code>), <strong>apply</strong> (environment <code>infra</code>) and <strong>deploy</strong> (environment <code>production</code>: upload and invalidate only). Trust uses the numeric IDs, so a renamed or re-created repository cannot inherit it.</p></div>
+                <div><h4>Security boundary</h4><p class="boundary">Identity of the pipeline. The pipeline can never create or change IAM roles; those come from the bootstrap stack.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">"Not authorized to perform sts:AssumeRoleWithWebIdentity" means the token's <code>sub</code> did not match. Runbook: <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/runbooks/oidc-failures.md">diagnose OIDC failures</a>.</p>
+            </article>
+            <article class="explorer-panel" id="lc-invalidate" data-step="10">
+              <span class="label">Step 10 · deploy_site.sh</span>
+              <h3>Cache invalidation</h3>
+              <p>After uploading, the script invalidates <code>/*</code> and waits until every edge has dropped the old copies. Then the verify job asks for <code>/version.json</code>.</p>
+              <div class="grid2">
+                <div><h4>Configuration</h4><ul><li>HTML and <code>version.json</code>: <code>Cache-Control: no-cache</code></li><li>Other assets: <code>public, max-age=300</code></li><li>Invalidation path <code>/*</code>, which is free at this volume</li></ul></div>
+                <div><h4>Security boundary</h4><p class="boundary">Consistency: visitors never get new HTML that points to assets missing from the edge.</p></div>
+              </div>
+              <h4>If it fails</h4>
+              <p class="failure">The run fails while waiting, and old content is served until the TTL expires. Running the workflow again is safe, because the upload and the invalidation are idempotent.</p>
+            </article>
+          </div>
         </div>
-        <figcaption>Request path and delivery path. The same diagram is available <a href="/assets/architecture.mmd">as Mermaid source</a>.</figcaption>
+      </div>
+
+      <figure class="diagram diagram-frame">
+        <img src="/assets/architecture.svg" width="720" height="500" alt="A visitor connects over HTTPS to Amazon CloudFront. CloudFront uses Origin Access Control to read from a private S3 bucket. A direct request from the visitor to S3 is denied. GitHub Actions exchanges an OIDC token for IAM roles that manage CloudFront and upload files to S3.">
+        <figcaption>The whole platform on one page. Also available <a href="/assets/architecture.mmd">as Mermaid source</a>.</figcaption>
       </figure>
     </section>
 
-    <section id="security" class="wrap">
-      <h2>Security controls</h2>
-      <div class="table">
-        <table>
-          <thead>
-            <tr><th scope="col">Control</th><th scope="col">What it prevents</th></tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">S3 Block Public Access, all four settings</th><td>A policy or ACL change accidentally publishing the bucket</td></tr>
-            <tr><th scope="row">Bucket ownership enforced</th><td>Object ACLs granting access outside the bucket policy</td></tr>
-            <tr><th scope="row">Origin Access Control with SigV4</th><td>CloudFront reading the origin without proving its identity</td></tr>
-            <tr><th scope="row">Bucket policy tied to one distribution</th><td>Another distribution, in any account, reading these files</td></tr>
-            <tr><th scope="row">TLS required by the bucket</th><td>Unencrypted requests to S3</td></tr>
-            <tr><th scope="row">HTTP redirects to HTTPS, with HSTS</th><td>Visitors staying on an unencrypted connection</td></tr>
-            <tr><th scope="row">Content Security Policy that denies by default</th><td>Injected or third-party scripts running on the page</td></tr>
-            <tr><th scope="row">GitHub OIDC with separate roles</th><td>Long-lived AWS keys leaking from the repository</td></tr>
-          </tbody>
-        </table>
+    <section id="security" class="section wrap" aria-labelledby="security-title">
+      <div class="section-head">
+        <span class="label"><span class="index">03</span> Security</span>
+        <h2 id="security-title">Every control, and what it prevents</h2>
+      </div>
+      <div class="split">
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Control</th><th scope="col">What it prevents</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Block Public Access, all four</th><td>A policy or ACL accidentally publishing the bucket</td></tr>
+              <tr><th scope="row">Bucket owner enforced</th><td>Object ACLs granting access outside the policy</td></tr>
+              <tr><th scope="row">OAC with SigV4</th><td>CloudFront reading the origin without proving who it is</td></tr>
+              <tr><th scope="row">Policy tied to one distribution</th><td>Another distribution, in any account, reading these files</td></tr>
+              <tr><th scope="row">TLS required by the bucket</th><td>Unencrypted requests to S3</td></tr>
+              <tr><th scope="row">HTTPS redirect, TLS 1.2+, HSTS</th><td>Downgrade to plaintext or weak protocols</td></tr>
+              <tr><th scope="row">Deny-by-default CSP</th><td>Injected or third-party scripts and styles</td></tr>
+              <tr><th scope="row">Three OIDC roles</th><td>Leaked long-lived keys; one stage holding every permission</td></tr>
+              <tr><th scope="row">Protected Terraform state</th><td>State loss, tampering or two applies at once: a private, versioned, encrypted bucket with TLS-only access and S3 lock files</td></tr>
+              <tr><th scope="row">Pinned actions, read-only token</th><td>A changed third-party action altering the pipeline</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="console">
+          <div class="console-head"><span>Response headers of this page</span><span class="prov live">Live</span></div>
+          <div class="console-body">
+            <pre id="live-headers">strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://app.ju25.uk; img-src 'self' https://github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+x-content-type-options: nosniff
+x-frame-options: DENY
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()</pre>
+          </div>
+          <p class="console-foot" id="live-headers-time">Without JavaScript this shows the headers recorded on 4 Dec 2026 at 17:25 UTC. With it, your browser reads them again.</p>
+        </div>
       </div>
     </section>
 
-    <section id="infrastructure" class="wrap">
-      <h2>Infrastructure automation</h2>
-      <p>Two layers, so that the pipeline never needs permission to create its own permissions.</p>
-      <dl>
-        <dt>Bootstrap, once, with CloudFormation</dt>
-        <dd>A private, versioned, encrypted bucket for Terraform state, and three IAM roles: plan, apply and deploy. It reuses the account's existing GitHub OIDC provider.</dd>
-        <dt>Platform, repeatedly, with Terraform</dt>
-        <dd>The site bucket, Origin Access Control, security headers policy, TLS certificate and CloudFront distribution. State is locked with an S3 lock file.</dd>
+    <section id="infrastructure" class="section wrap" aria-labelledby="infra-title">
+      <div class="section-head">
+        <span class="label"><span class="index">04</span> Infrastructure explorer</span>
+        <h2 id="infra-title">Two layers, so the pipeline never grants itself permissions</h2>
+        <p>CloudFormation runs once to create the state bucket and the roles. Terraform then manages the platform as often as needed. Open any resource to see what it is for and where it is defined.</p>
+      </div>
+      <div class="split">
+        <div class="tree">
+          <h3 class="label">Platform · Terraform · <code>infra/terraform/</code></h3>
+          <details><summary><code>aws_s3_bucket.site</code><span class="kind">S3</span></summary><div class="body"><p>Origin bucket with a generated name suffix, <code>force_destroy = false</code>, so Terraform cannot delete a bucket that still holds content.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/s3.tf">s3.tf</a></div></details>
+          <details><summary><code>public_access_block · ownership · versioning · encryption · lifecycle</code><span class="kind">S3</span></summary><div class="body"><p>The guard rails around the bucket: no public access, no ACLs, 30 days of old versions, SSE-S3, and unfinished uploads removed after 7 days.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/s3.tf">s3.tf</a></div></details>
+          <details><summary><code>aws_s3_bucket_policy.site</code><span class="kind">IAM policy</span></summary><div class="body"><p>Read for one distribution, deny without TLS. It depends on the public access block, so the order of creation is safe.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/s3.tf">s3.tf</a></div></details>
+          <details><summary><code>aws_cloudfront_origin_access_control.site</code><span class="kind">CloudFront</span></summary><div class="body"><p>Always sign, with SigV4, for S3 origins.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/cloudfront.tf">cloudfront.tf</a></div></details>
+          <details><summary><code>aws_cloudfront_response_headers_policy.site</code><span class="kind">CloudFront</span></summary><div class="body"><p>Reads <code>security_headers.json</code>, the same file the verification script checks against, so the expected and deployed headers cannot drift apart.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/security_headers.json">security_headers.json</a></div></details>
+          <details><summary><code>aws_cloudfront_function.showcase</code><span class="kind">CloudFront</span></summary><div class="body"><p>A viewer-request function under 1 KB that serves the portfolio for the showcase host. Its routing is unit-tested in Node.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/functions/showcase.js">functions/showcase.js</a></div></details>
+          <details><summary><code>aws_cloudfront_distribution.site</code><span class="kind">CloudFront</span></summary><div class="body"><p>Ties it together: origin with OAC, HTTPS redirect, cache and headers policies, the function, error pages and the certificate.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/cloudfront.tf">cloudfront.tf</a></div></details>
+          <details><summary><code>aws_acm_certificate · aws_acm_certificate_validation</code><span class="kind">ACM, us-east-1</span></summary><div class="body"><p>Created only when custom domains are set. Validation waits for the DNS records, which are added by hand at Cloudflare.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/terraform/domain.tf">domain.tf</a></div></details>
+        </div>
+        <div class="tree">
+          <h3 class="label">Bootstrap · CloudFormation · <code>infra/bootstrap/</code></h3>
+          <details><summary><code>StateBucket</code><span class="kind">S3</span></summary><div class="body"><p>Terraform state: private, versioned, encrypted, TLS only. State is locked with an S3 lock file (<code>use_lockfile = true</code>), so no DynamoDB table is needed.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/bootstrap/bootstrap.yaml">bootstrap.yaml</a></div></details>
+          <details><summary><code>PlanRole</code><span class="kind">IAM</span></summary><div class="body"><p>Read-only. Trusted for pull requests and <code>main</code>. It produces the plan that reviewers read.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/bootstrap/bootstrap.yaml">bootstrap.yaml</a></div></details>
+          <details><summary><code>ApplyRole</code><span class="kind">IAM</span></summary><div class="body"><p>Manages only resources with this project's name prefix. Trusted only for the <code>infra</code> environment, which needs an approval.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/bootstrap/bootstrap.yaml">bootstrap.yaml</a></div></details>
+          <details><summary><code>DeployRole</code><span class="kind">IAM</span></summary><div class="body"><p>Upload to the site bucket and invalidate the distribution, nothing else. Trusted only for the <code>production</code> environment.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/infra/bootstrap/bootstrap.yaml">bootstrap.yaml</a></div></details>
+          <details><summary><code>GitHub OIDC provider</code><span class="kind">shared, not owned</span></summary><div class="body"><p>The account's existing provider is referenced, not created, so this project can be removed without breaking other repositories.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/bootstrap.md">docs/bootstrap.md</a></div></details>
+          <h3 class="label">Around the code</h3>
+          <details><summary><code>.github/workflows/</code><span class="kind">6 workflows</span></summary><div class="body"><p>validate, terraform-plan, terraform-apply, deploy-site, verify-deployment, terraform-destroy (which needs a typed confirmation).</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/tree/main/.github/workflows">workflows</a></div></details>
+          <details><summary><code>tests/</code><span class="kind">Python, Terraform</span></summary><div class="body"><p>Unit tests for the scripts, workflows, IAM design, site and routing function, plus a mocked <code>terraform test</code> security suite.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/tree/main/tests">tests</a></div></details>
+          <details><summary><code>docs/</code><span class="kind">design and operations</span></summary><div class="body"><p>Architecture, ADRs, runbooks, security, evidence and interview notes.</p><a class="src" href="https://github.com/ShivaSai06/secure-static-platform/tree/main/docs">docs</a></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline" class="section wrap" aria-labelledby="pipeline-title">
+      <div class="section-head">
+        <span class="label"><span class="index">05</span> Deployment timeline</span>
+        <h2 id="pipeline-title">What actually ran</h2>
+        <p>A snapshot of real GitHub Actions runs on 4 December 2026 (UTC), copied from the repository's evidence. It is not a live feed: the content policy lets this page talk only to itself and the container service.</p>
+      </div>
+      <div class="split">
+        <ol class="timeline">
+          <li><span class="when">05:57</span><span class="what">Validate on main</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47277615699">#47277615699</a><span class="detail"><code>fd8e5f8</code> · success</span></li>
+          <li><span class="when">06:03</span><span class="what">Plan with the read-only role</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47278357875">#47278357875</a><span class="detail">12 to add, 0 to change, 0 to destroy</span></li>
+          <li><span class="when">06:05</span><span class="what">Terraform apply, <code>infra</code> approved</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47278600842">#47278600842</a><span class="detail"><code>bd60884</code> · 12 added</span></li>
+          <li><span class="when">06:16</span><span class="what">Publish, <code>production</code> approved</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280027636">#47280027636</a><span class="detail"><code>d1bb75c</code> · all live checks passed</span></li>
+          <li class="warn"><span class="when">06:19</span><span class="what">Rollback to the previous commit</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280411395">#47280411395</a><span class="detail">live <code>version.json</code> showed <code>bd60884</code></span></li>
+          <li><span class="when">06:21</span><span class="what">Roll forward</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47280738962">#47280738962</a><span class="detail">live <code>version.json</code> showed <code>d1bb75c</code></span></li>
+          <li><span class="when">06:24</span><span class="what">Drift check</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47281053167">#47281053167</a><span class="detail">No changes</span></li>
+          <li class="fail"><span class="when">07:37</span><span class="what">Apply for the routing function</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47290690014">#47290690014</a><span class="detail"><code>0124dfe</code> · failed: the apply role could not tag the function</span></li>
+          <li><span class="when">07:42</span><span class="what">Apply after a narrow permission fix</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47291433787">#47291433787</a><span class="detail"><code>1343df2</code> · 1 added, 1 changed</span></li>
+          <li><span class="when">07:57</span><span class="what">Drift check</span> <a class="run" href="https://github.com/ShivaSai06/secure-static-platform/actions/runs/47293401149">#47293401149</a><span class="detail">No changes</span></li>
+        </ol>
+        <div>
+          <h3>How a change reaches this page</h3>
+          <ol class="hops">
+            <li><strong>Pull request.</strong> Terraform format, validate, mocked tests and TFLint; Checkov, cfn-lint, gitleaks, actionlint, ShellCheck; Python tests; HTML validation; pa11y accessibility; link checks. A plan from the read-only role.</li>
+            <li><strong>Merge.</strong> Infrastructure changes wait for <code>infra</code> approval. Site changes wait for <code>production</code> approval.</li>
+            <li><strong>Publish.</strong> Upload in a safe order, invalidate and wait.</li>
+            <li><strong>Verify.</strong> Public smoke checks and AWS configuration checks. The run fails if any check fails.</li>
+          </ol>
+          <p class="callout">Approvals are given by the repository owner, who is also the author. This is self-approval, not independent review, and it is listed as a limitation.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="verification" class="section wrap" aria-labelledby="verify-title">
+      <div class="section-head">
+        <span class="label"><span class="index">06</span> Verification</span>
+        <h2 id="verify-title">Checked from the outside and from the inside</h2>
+      </div>
+      <div class="split">
+        <div class="console">
+          <div class="console-head"><span>verify_deployment.py · public view</span><span class="prov recorded">Recorded 4 Dec 2026, 17:25 UTC</span></div>
+          <pre><code>PASS  https-200           status 200
+PASS  http-redirects      status 301, location https://static.ju25.uk/
+PASS  security-headers    all present
+PASS  direct-s3-denied    status 403
+PASS  unknown-path-404    status 404
+TLS 1.1 handshake         refused
+certificate               Amazon RSA 2048, CN=static.ju25.uk, to 2027-06-20</code></pre>
+        </div>
+        <div class="console">
+          <div class="console-head"><span>verify_aws_config.py · AWS view</span><span class="prov recorded">Recorded 4 Dec 2026</span></div>
+          <pre><code>PASS  block-public-access
+PASS  bucket-not-public
+PASS  only-this-distribution
+PASS  origin-uses-oac
+PASS  oac-signs-sigv4
+PASS  https-redirect
+PASS  headers-policy-attached
+PASS  modern-tls-on-custom-domain</code></pre>
+        </div>
+      </div>
+      <p class="figures-note">Full outputs and run links: <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/evidence/README.md">docs/evidence</a>.</p>
+    </section>
+
+    <section id="cost" class="section wrap" aria-labelledby="cost-title">
+      <div class="section-head">
+        <span class="label"><span class="index">07</span> Cost decisions</span>
+        <h2 id="cost-title">Nothing runs while nobody visits</h2>
+      </div>
+      <dl class="decisions">
+        <div><dt>No compute</dt><dd>No servers, containers, databases, load balancers or NAT gateways.</dd></div>
+        <div><dt>Free certificate</dt><dd>ACM on an existing domain, with DNS at Cloudflare in DNS-only mode.</dd></div>
+        <div><dt>SSE-S3, not KMS</dt><dd>The content is public once served, so a paid key would add cost and policy without adding protection.</dd></div>
+        <div><dt>Bounded storage</dt><dd>Old versions expire after 30 days; unfinished uploads after 7.</dd></div>
+        <div><dt>Clean exit</dt><dd>Teardown is a workflow that needs a typed confirmation, documented in <a href="https://github.com/ShivaSai06/secure-static-platform/blob/main/docs/cleanup.md">cleanup</a>.</dd></div>
       </dl>
     </section>
 
-    <section id="pipeline" class="wrap">
-      <h2>CI/CD deployment flow</h2>
-      <ol class="steps">
-        <li><strong>Pull request.</strong> Formatting, validation, tests, security and secret scans run. A read-only role produces a Terraform plan.</li>
-        <li><strong>Merge to main.</strong> Infrastructure changes wait for approval of the <code>infra</code> environment before Terraform applies them.</li>
-        <li><strong>Publish.</strong> Website changes wait for approval of the <code>production</code> environment, then upload to S3 and clear the CloudFront cache.</li>
-        <li><strong>Check.</strong> The live site and the AWS configuration are tested. A failed check fails the run.</li>
-      </ol>
-      <p>Each run signs in with a short-lived token. No AWS access key is stored in GitHub.</p>
-    </section>
-
-    <section id="verification" class="wrap">
-      <h2>Verification and testing</h2>
-      <p>Results belong to a specific run, so this page lists what is checked rather than claiming what passed.</p>
-      <div class="table">
-        <table>
-          <thead>
-            <tr><th scope="col">What is checked</th><th scope="col">Checks</th></tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">Every pull request</th><td>Terraform format, validate and mocked security tests; static security scan; secret scan; HTML, accessibility and link checks</td></tr>
-            <tr><th scope="row">The live site</th><td>HTTPS returns 200; HTTP redirects; headers are present; direct S3 access returns 403; unknown paths return 404</td></tr>
-            <tr><th scope="row">The AWS configuration</th><td>Block Public Access is on; the bucket policy is not public; the distribution uses Origin Access Control</td></tr>
-          </tbody>
-        </table>
+    <section id="limitations" class="section wrap" aria-labelledby="limits-title">
+      <div class="section-head">
+        <span class="label"><span class="index">08</span> Known limitations</span>
+        <h2 id="limits-title">What this platform does not do</h2>
       </div>
-    </section>
-
-    <section id="cost" class="wrap">
-      <h2>Cost decisions</h2>
-      <ul>
-        <li>No servers, containers, databases, load balancers or NAT gateways.</li>
-        <li>A free ACM certificate on an existing domain, with DNS at Cloudflare in DNS-only mode.</li>
-        <li>S3-managed encryption keys instead of a paid customer key.</li>
-        <li>Old file versions expire after 30 days.</li>
-        <li>Teardown is a workflow that asks for a typed confirmation.</li>
-      </ul>
-      <p>Storage and requests are still billable. At demonstration traffic the expected cost is a few cents a month, which is an estimate and not a measured bill.</p>
-    </section>
-
-    <section id="limitations" class="wrap">
-      <h2>Known limitations</h2>
       <ul>
         <li>DNS records are managed by hand, outside Terraform.</li>
         <li>No web application firewall, access logs or uptime alarms.</li>
@@ -183,9 +443,11 @@
     </section>
   </main>
 
-  <footer class="wrap">
-    <p>A portfolio project. It shows engineering decisions and is not a complete enterprise platform.</p>
-    <p><a href="https://github.com/ShivaSai06/secure-static-platform">Source code, documentation and deployment evidence on GitHub</a></p>
+  <footer class="site-foot">
+    <div class="wrap">
+      <p>A portfolio project. It shows engineering decisions and is not a complete enterprise platform.</p>
+      <p><a href="https://github.com/ShivaSai06/secure-static-platform">Source, documentation and evidence on GitHub</a> · <a href="https://projects.ju25.uk/">Portfolio</a></p>
+    </div>
   </footer>
 </body>
 </html>
