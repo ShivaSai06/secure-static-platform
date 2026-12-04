@@ -21,6 +21,23 @@ Base URL for run numbers: `https://github.com/ShivaSai06/secure-static-platform/
 The `infra` and `production` approvals were given by the repository owner's account, which is also the author.
 This is self-approval, not independent review.
 
+## Projects page (added later the same day)
+
+| What | Run | Result |
+|---|---|---|
+| Pull request plan | [47290483796](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47290483796) | 1 to add, 2 to change, 0 to destroy |
+| First apply | [47290690014](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47290690014) | **failed**: the role could not tag the function |
+| Publish and verify | [47290690185](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47290690185) | success |
+| Apply after the permission fix | [47291433787](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47291433787) | 1 added, 1 changed, 0 destroyed |
+| Drift check | [47293401149](https://github.com/ShivaSai06/secure-static-platform/actions/runs/47293401149) | `No changes` |
+
+Checked live afterwards: `https://projects.ju25.uk/` answered 200 with the projects page,
+`https://static.ju25.uk/` still answered with the original home page, `/projects` on the static host answered with
+the projects page, and a browser showed both projects' running commits and all four workflow badges. The content
+policy now ends `connect-src 'self' https://app.ju25.uk; img-src 'self' https://github.com; ...`.
+
+The sections below record the first deployment.
+
 ## Live site checks
 
 ```

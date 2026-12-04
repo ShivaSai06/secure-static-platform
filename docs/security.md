@@ -15,7 +15,10 @@ The ability to change what visitors see, the AWS account, and Terraform state. T
 ## Viewer protection
 
 HTTP redirects to HTTPS. HSTS lasts a year. The Content Security Policy starts from `default-src 'none'` and
-allows only same-origin scripts, styles and images, so the site has no inline code or third-party resources.
+allows same-origin scripts, styles and images, so there is no inline code. It has two narrow exceptions for the
+projects page: images from `github.com` (workflow badges) and requests to `https://app.ju25.uk` (build
+information). The badge exception allows any image on `github.com`, because a content policy cannot limit images
+to one path reliably across redirects. No third-party script can run.
 
 ## Pipeline identity
 

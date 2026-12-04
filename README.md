@@ -3,7 +3,7 @@
 A static website served by Amazon CloudFront from a **private** S3 bucket, provisioned with Terraform and
 deployed by GitHub Actions using OpenID Connect (OIDC), with no stored AWS keys.
 
-**Live site:** <https://static.ju25.uk> ·
+**Live site:** <https://static.ju25.uk> · **Projects page:** <https://projects.ju25.uk> ·
 **Evidence:** [docs/evidence](docs/evidence/README.md) (deployed and verified on 4 December 2026)
 
 > The AWS account behind the live site is a time-limited Free plan. The link may stop working after

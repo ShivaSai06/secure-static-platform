@@ -90,6 +90,7 @@ gh variable set TF_STATE_BUCKET --repo "$REPO" --body "$(out StateBucketName)"
 | `DEPLOY_ENABLED` | repository variable, `true` | when you are ready to deploy |
 | `SITE_URL`, `SITE_BUCKET`, `DISTRIBUTION_ID` | repository variables | after the first apply |
 | `DOMAIN_NAMES` | repository variable, JSON list; optional | before the first apply with a custom domain |
+| `SHOWCASE_DOMAIN` | repository variable, one of those names; optional | to open that hostname on the projects page |
 
 ## 6. Protect `main`
 
